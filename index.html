@@ -496,6 +496,7 @@ if(REMOTE){
     try{if(await rpc("checkPin",v)){PIN=v;canWrite=true;try{localStorage.setItem("ro-guild-pin",v)}catch(e){}closeSheet();setRO();renderAll();$("lock").textContent="ออกจากโหมดแก้ไข";msg("เข้าโหมดแก้ไขแล้ว")}
      else{$("perr").textContent="รหัสไม่ถูกต้อง";$("pok").disabled=false}}catch(e){$("perr").textContent=String(e&&e.message||"").includes("many")?"ใส่รหัสผิดหลายครั้ง รอ 10 นาทีแล้วลองใหม่":"เชื่อมต่อไม่ได้ ลองใหม่อีกครั้ง";$("pok").disabled=false}};
    $("pok").onclick=go;$("pin").onkeydown=e=>{if(e.key==="Enter")go()};});});
+ rpc("checkPin","").then(open=>{if(open){PIN="";canWrite=true;$("lock").hidden=true;setRO();renderAll()}}).catch(()=>{});
  msg("กำลังโหลดข้อมูล…");
  rpc("getState",-1).then(st=>{applyState(st);msg("")}).catch(()=>msg("โหลดข้อมูลไม่ได้ ลองรีเฟรชหน้า"));
  try{const p=localStorage.getItem("ro-guild-pin");if(p)rpc("checkPin",p).then(ok=>{if(ok){PIN=p;canWrite=true;setRO();renderAll();$("lock").textContent="ออกจากโหมดแก้ไข"}})}catch(e){}

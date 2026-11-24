@@ -17,7 +17,7 @@ const cleanName = s => typeof s === 'string' ? s.replace(/\s+/g, ' ').trim().sli
 
 async function checkPinRaw(pin, ip) {
   const real = process.env.EDIT_PIN;
-  if (!real) throw fail('EDIT_PIN is not set on the server', 500);
+  if (!real) return true; // no EDIT_PIN set: everyone with the link can edit
   const key = 'guild:fail:' + ip;
   const tries = Number(await redis.get(key)) || 0;
   if (tries >= 10) throw fail('too many attempts, wait 10 minutes', 429);
