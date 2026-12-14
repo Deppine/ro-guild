@@ -113,6 +113,9 @@ textarea.cp{width:100%;min-height:150px;font:14px/1.5 Sarabun,sans-serif;backgro
 .menu .btn{justify-content:flex-start;width:100%}
 .plk{display:flex;flex-direction:column;gap:6px;margin-top:10px;max-height:52vh;overflow:auto}
 .plk .pc{cursor:pointer;min-height:52px}
+.warn{font-size:12px;font-weight:600;color:light-dark(#9a5b00,#f5c25b);background:light-dark(#fff3d6,#3a2e12);border-radius:99px;padding:1px 8px;white-space:nowrap}
+.meter{height:8px;border-radius:99px;background:var(--line);overflow:hidden;width:min(260px,100%);margin-top:8px}.meter i{display:block;height:100%;background:var(--pink);border-radius:99px}
+#eparties{grid-template-columns:repeat(auto-fill,minmax(215px,1fr))}
 .istat{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
 .istat div{background:var(--bg);border-radius:12px;padding:10px;text-align:center}
 .istat b{display:block;font:600 22px Kanit,sans-serif}.istat span{font-size:13px;color:var(--mute)}
@@ -125,7 +128,7 @@ textarea.cp{width:100%;min-height:150px;font:14px/1.5 Sarabun,sans-serif;backgro
 <header class="bar"><div class="wrap">
   <button class="gn" id="gn" type="button"><span id="gnt">กิลด์ของเรา</span><small>RO The New World</small></button>
   <button class="btn" id="lock" type="button" hidden>เข้าโหมดแก้ไข</button>
-  <nav class="tabs"><a href="#members" data-v="members">สมาชิก</a><a href="#league" data-v="league">จัดทีมกิลลีค</a></nav>
+  <nav class="tabs"><a href="#members" data-v="members">สมาชิก</a><a href="#league" data-v="league">จัดทีมกิลลีค</a><a href="#elite" data-v="elite">จัด Elite</a></nav>
 </div></header>
 
 <main>
@@ -158,6 +161,26 @@ textarea.cp{width:100%;min-height:150px;font:14px/1.5 Sarabun,sans-serif;backgro
       <div class="plist" id="plist"></div>
     </aside>
     <div id="lanes"></div>
+  </div>
+</section>
+
+<section class="wrap" id="v-elite" hidden>
+  <div class="head"><div class="grow"><h1>จัด Elite</h1><p id="esum"></p><div class="meter" aria-hidden="true"><i id="emeter" style="width:0"></i></div></div>
+    <button class="btn pri editonly" id="eauto" type="button">จัดอัตโนมัติ</button>
+    <button class="btn" id="ecopy" type="button">คัดลอกเป็นข้อความ</button>
+    <button class="btn ghost danger editonly" id="eclear" type="button">ล้างทั้งหมด</button>
+  </div>
+  <div class="row"><span class="muted">สูงสุด 50 คน · 10 ปาร์ตี้ ปาร์ตี้ละ 5 คน · ควรมี High Priest ทุกปาร์ตี้</span><span class="status" id="est" role="status" aria-live="polite"></span></div>
+  <div id="ecpbox" hidden><textarea class="cp" id="ecptx" readonly aria-label="ข้อความทีม Elite"></textarea></div>
+  <div class="lg">
+    <aside class="pool">
+      <h3><span>ยังไม่ได้จัด</span><span class="muted" id="epcnt"></span></h3>
+      <input class="search" id="eq" type="search" placeholder="ค้นหา…" aria-label="ค้นหาคนที่ยังไม่ได้จัด Elite">
+      <select class="sel" id="ecl" aria-label="กรองอาชีพ"><option value="">ทุกอาชีพ</option></select>
+      <p class="muted" style="margin:0">เรียงตาม Gear<span class="editonly"> · ลากชื่อไปวางในปาร์ตี้ได้เลย</span></p>
+      <div class="plist" id="eplist"></div>
+    </aside>
+    <div class="parties" id="eparties"></div>
   </div>
 </section>
 </main>
@@ -256,7 +279,7 @@ const call=(fn,...a)=>new Promise((res,rej)=>google.script.run.withSuccessHandle
 const rpc=GS?call:(fn,...a)=>fetch(API,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({fn,args:a})})
  .then(async r=>{const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||("HTTP "+r.status));return j.result});
 let PIN="",curVer=-1;
-const BK=REMOTE?{importRoster:(ov,p)=>rpc("importRoster",PIN,ov,p),member:(id,o)=>rpc("setMember",PIN,id,o||null),league:p=>rpc("setLeague",PIN,p),gn:v=>rpc("setGuild",PIN,v)}:null;
+const BK=REMOTE?{elite:p=>rpc("setElite",PIN,p),importRoster:(ov,p)=>rpc("importRoster",PIN,ov,p),member:(id,o)=>rpc("setMember",PIN,id,o||null),league:p=>rpc("setLeague",PIN,p),gn:v=>rpc("setGuild",PIN,v)}:null;
 
 /* ---------- sheet (dialog) ---------- */
 let lastFocus=null,onClose=null;
@@ -309,6 +332,7 @@ function rebuild(){
   M.push({id,name:n,cls:vc(o.cls)||"Priest",pos:vp(o.pos)||"M",...ex(o)})}
  MB=Object.fromEntries(M.map(m=>[m.id,m]));
  if(typeof LS!=="undefined")LS=clean(LS);
+ if(typeof ES!=="undefined")ES=eClean(ES);
 }
 function setMember(id,data){OV[id]=data;rebuild();renderAll();persist(id)}
 function openMember(id){const isNew=!id,m=isNew?{name:"",cls:"",pos:"M"}:MB[id];if(!m)return;const team=isNew?"":teamOf(id);
@@ -538,24 +562,127 @@ $("lclear").addEventListener("click",()=>{if(!canWrite)return;
  openSheet(`<h3 id="shT">ล้างทีมทั้งหมด?</h3><p class="muted">ทุกคนจะถูกนำออกจากปาร์ตี้ และกลับไปเป็น 3 เลน เลนละ 4 ปาร์ตี้</p>
  <div class="acts"><button class="btn ghost" data-close>ยกเลิก</button><button class="btn pri" id="cok">ล้างทั้งหมด</button></div>`,()=>{$("cok").onclick=()=>{LS=defLeague();closeSheet();change();lmsg("ล้างทีมแล้ว")}});});
 
+/* ---------- elite (event lineup, max 50) ---------- */
+const EMAX=10;
+const defElite=()=>({parties:Array.from({length:EMAX},(_,i)=>({id:"e"+(i+1),members:[]}))});
+let ES=defElite(),eDirty=false,eSaveT=null,eSaving=false,eDrag=null;
+function eClean(d){const b=defElite();if(!d||!Array.isArray(d.parties))return b;const seen=new Set();
+ b.parties.forEach((p,i)=>{const s=d.parties[i];p.members=(s&&Array.isArray(s.members)?s.members:[]).filter(x=>typeof x==="string"&&MB[x]&&!seen.has(x)).slice(0,5);p.members.forEach(x=>seen.add(x))});return b}
+const eWhere=id=>ES.parties.find(p=>p.members.includes(id));
+const ePT=id=>ES.parties.find(p=>p.id===id);
+const eLabel=p=>`Party ${ES.parties.indexOf(p)+1}`;
+const isHP=id=>MB[id]&&MB[id].cls==="Priest";
+const gsSum=ids=>ids.reduce((a,id)=>a+(MB[id]?MB[id].gs||0:0),0);
+const byGs=(a,b)=>b.gs-a.gs||byTh(a.name,b.name);
+const hpFirst=ids=>[...ids.filter(isHP),...ids.filter(x=>!isHP(x))];
+const elmsg=t=>{$("est").textContent=t};
+function eChange(){eDirty=true;renderElite();if(!db&&!BK){lsSave();eDirty=false;return}clearTimeout(eSaveT);eSaveT=setTimeout(eSave,600);elmsg("กำลังบันทึก…")}
+async function eSave(){if(eSaving){eSaveT=setTimeout(eSave,400);return}eSaving=true;const snap=JSON.parse(JSON.stringify(ES));
+ try{if(BK)curVer=await BK.elite(snap.parties);else await db.doc("elite/current").set({parties:snap.parties,at:Date.now()});elmsg("บันทึกแล้ว");eDirty=JSON.stringify(snap)!==JSON.stringify(ES)}
+ catch(e){elmsg(errMsg(e));eDirty=false}finally{eSaving=false}}
+function eRemove(id){const p=eWhere(id);if(p)p.members=p.members.filter(x=>x!==id)}
+function eAdd(id,pid){const to=ePT(pid);if(!to||to.members.includes(id))return false;if(to.members.length>=5){elmsg("ปาร์ตี้นี้เต็มแล้ว");return false}eRemove(id);to.members.push(id);return true}
+function eSwap(a,b){const pa=eWhere(a),pb=eWhere(b);if(!pb||a===b)return;const j=pb.members.indexOf(b);
+ if(!pa){pb.members[j]=a;return}const i=pa.members.indexOf(a);
+ if(pa===pb){[pa.members[i],pa.members[j]]=[pa.members[j],pa.members[i]];return}pa.members[i]=b;pb.members[j]=a}
+const pcRow=(m,attr)=>`${bd(m.cls,1)}<span class="tx"><b>${esc(m.name)}</b><small>${esc(info(m))}</small></span>`;
+function renderElite(){
+ $("v-elite").classList.toggle("ro",!canWrite);
+ const used=new Set(ES.parties.flatMap(p=>p.members)),n=used.size;
+ const noHP=ES.parties.filter(p=>p.members.length&&!p.members.some(isHP)).length;
+ $("esum").textContent=`จัดแล้ว ${n}/50 คน`+(n?` · Gear เฉลี่ย ${gsK(Math.round(gsSum([...used])/n))}`:"")+(noHP?` · ${noHP} ปาร์ตี้ยังไม่มี High Priest`:"");
+ $("emeter").style.width=(n/50*100)+"%";
+ const q=$("eq").value.trim().toLowerCase(),fc=$("ecl").value;
+ const P=M.filter(m=>!used.has(m.id)&&(!q||m.name.toLowerCase().includes(q))&&(!fc||m.cls===fc)).sort(byGs);
+ $("epcnt").textContent=`${M.length-n} คน`;
+ $("eplist").innerHTML=P.length?P.map(m=>`<div class="pc" draggable="${canWrite}" data-m="${m.id}">${pcRow(m)}</div>`).join(""):`<p class="muted" style="padding:8px;margin:0">ไม่มีรายชื่อ</p>`;
+ $("eparties").innerHTML=ES.parties.map((p,i)=>{const hp=p.members.some(isHP),g=gsSum(p.members);
+  return `<div class="party" data-p="${p.id}" style="--lc:${p.members.length&&!hp?"#e3a11f":"var(--pink)"}"><div class="ph"><b>Party ${i+1}</b>${p.members.length&&!hp?'<span class="warn">ไม่มี HP</span>':""}<span class="n">${p.members.length}/5${g?" · "+gsK(g):""}</span></div>
+  <div class="dots">${p.members.map(id=>`<i style="background:${CL[MB[id].cls].c}" title="${esc(CL[MB[id].cls].t)}"></i>`).join("")}</div>
+  ${hpFirst(p.members).map(id=>`<button class="slot" type="button" draggable="${canWrite}" data-m="${id}">${pcRow(MB[id])}</button>`).join("")}
+  ${Array.from({length:5-p.members.length},(_,k)=>canWrite?`<button class="slot add" type="button" data-eadd="${p.id}" aria-label="เพิ่มสมาชิก Party ${i+1} ช่องที่ ${p.members.length+k+1}">+ เพิ่ม</button>`:`<div class="slot add" aria-hidden="true">ว่าง</div>`).join("")}</div>`}).join("");
+}
+$("ecl").innerHTML+=Object.keys(CL).map(k=>`<option value="${k}">${esc(CL[k].t)}</option>`).join("");
+$("eq").addEventListener("input",renderElite);$("ecl").addEventListener("change",renderElite);
+function ePicker(pid){const p=ePT(pid);if(!p)return;let fc="",q="";
+ const draw=()=>{const used=new Set(ES.parties.flatMap(x=>x.members));
+  const L=M.filter(m=>!used.has(m.id)&&(!q||m.name.toLowerCase().includes(q))&&(!fc||m.cls===fc)).sort(byGs);
+  $("pkn").textContent=`Elite · ${eLabel(p)} · ${p.members.length}/5${p.members.length&&!p.members.some(isHP)?" · ยังไม่มี High Priest":""}`;
+  $("pkl").innerHTML=L.length?L.map(m=>`<button class="pc" type="button" data-pick="${m.id}">${pcRow(m)}</button>`).join(""):`<p class="muted">ไม่มีคนที่ยังไม่ได้จัด${fc||q?"ตามที่กรอง":""}</p>`;};
+ const cnt={};M.forEach(m=>cnt[m.cls]=1);
+ openSheet(`<h3 id="shT">เพิ่มสมาชิก Elite</h3><div class="muted" id="pkn"></div>
+  <input class="search" id="pkq" type="search" placeholder="ค้นหาชื่อ…" aria-label="ค้นหาชื่อ" style="margin-top:12px">
+  <div class="chips" id="pkc"><button class="chip" data-c="" aria-pressed="true">ทั้งหมด</button>${Object.keys(CL).filter(k=>cnt[k]).map(k=>`<button class="chip" data-c="${k}" aria-pressed="false"><i style="background:${CL[k].c}"></i>${esc(CL[k].t)}</button>`).join("")}</div>
+  <div class="plk" id="pkl"></div><div class="acts"><button class="btn pri" data-close>เสร็จสิ้น</button></div>`,()=>{
+  draw();
+  $("pkq").oninput=e=>{q=e.target.value.trim().toLowerCase();draw()};
+  $("pkc").onclick=e=>{const b=e.target.closest("[data-c]");if(!b)return;fc=b.dataset.c;$("pkc").querySelectorAll(".chip").forEach(x=>x.setAttribute("aria-pressed",x===b));draw()};
+  $("pkl").onclick=e=>{const b=e.target.closest("[data-pick]");if(!b)return;if(eAdd(b.dataset.pick,pid)){eChange();elmsg(`เพิ่ม ${MB[b.dataset.pick].name} แล้ว`)}
+   if(p.members.length>=5)closeSheet();else draw()};});}
+function eSlot(id){const m=MB[id],p=eWhere(id);if(!m||!p)return;
+ if(!canWrite){openMember(id);return}
+ const others=ES.parties.filter(x=>x!==p);
+ openSheet(`<div style="display:flex;gap:12px;align-items:center">${bd(m.cls)}<div><h3 id="shT">${esc(m.name)}</h3><div class="muted">${esc(info(m))} · Elite ${esc(eLabel(p))}</div></div></div>
+ <div class="menu"><button class="btn danger" data-a="rm">นำออกจาก Elite</button></div>
+ <div class="lbl">ย้ายไปปาร์ตี้อื่น</div>
+ <select class="sel" id="emv" style="width:100%;min-height:46px"><option value="">เลือกปาร์ตี้…</option>${others.map(x=>`<option value="${x.id}">${esc(eLabel(x))} (${x.members.length}/5)${x.members.length>=5?" เต็ม":""}${x.members.length&&!x.members.some(isHP)?" ไม่มี HP":""}</option>`).join("")}</select>
+ <div id="eswap"></div><div class="acts"><button class="btn ghost" data-close>ปิด</button></div>`,s=>{
+  s.querySelector(".menu").onclick=e=>{if(!e.target.closest("[data-a]"))return;eRemove(id);closeSheet();eChange();elmsg(`นำ ${m.name} ออกแล้ว`)};
+  $("emv").onchange=e=>{const t=ePT(e.target.value);if(!t)return;
+   if(t.members.length<5){eAdd(id,t.id);closeSheet();eChange();elmsg(`ย้าย ${m.name} ไป ${eLabel(t)} แล้ว`);return}
+   $("eswap").innerHTML=`<div class="lbl">ปาร์ตี้นี้เต็ม เลือกคนที่จะสลับด้วย</div><div class="plk">${t.members.map(x=>`<button class="pc" type="button" data-sw="${x}">${pcRow(MB[x])}</button>`).join("")}</div>`;
+   $("eswap").onclick=ev=>{const b=ev.target.closest("[data-sw]");if(!b)return;eSwap(id,b.dataset.sw);closeSheet();eChange();elmsg(`สลับ ${m.name} กับ ${MB[b.dataset.sw].name} แล้ว`)};};});}
+$("v-elite").addEventListener("click",e=>{const t=e.target;let b;
+ if(b=t.closest("[data-eadd]")){if(canWrite)ePicker(b.dataset.eadd);return}
+ if(b=t.closest(".slot[data-m]")){eSlot(b.dataset.m);return}
+ if(b=t.closest(".pc[data-m]")){openMember(b.dataset.m)}});
+const eclr=()=>document.querySelectorAll("#v-elite .drop").forEach(x=>x.classList.remove("drop"));
+$("v-elite").addEventListener("dragstart",e=>{const c=e.target.closest("[data-m][draggable=true]");if(!c){e.preventDefault();return}eDrag=c.dataset.m;e.dataTransfer.setData("text/plain",eDrag);e.dataTransfer.effectAllowed="move"});
+$("v-elite").addEventListener("dragover",e=>{if(!eDrag)return;const z=e.target.closest(".party,.plist");if(z){e.preventDefault();if(!z.classList.contains("drop")){eclr();z.classList.add("drop")}}});
+$("v-elite").addEventListener("drop",e=>{e.preventDefault();eclr();const id=eDrag;eDrag=null;if(!id)return;
+ const pt=e.target.closest(".party[data-p]");
+ if(pt){const sl=e.target.closest(".slot[data-m]");if(sl&&sl.dataset.m!==id)eSwap(id,sl.dataset.m);else if(!eAdd(id,pt.dataset.p))return;eChange()}
+ else if(e.target.closest(".plist")&&eWhere(id)){eRemove(id);eChange()}});
+$("v-elite").addEventListener("dragend",()=>{eDrag=null;eclr()});
+/* auto: best-geared High Priest leads each party, then top Gear players fill the party with the lowest total */
+function eAuto(){const ps=defElite().parties;
+ const pr=M.filter(m=>m.cls==="Priest").sort(byGs).slice(0,EMAX),taken=new Set(pr.map(m=>m.id));
+ pr.forEach((m,i)=>ps[i].members.push(m.id));
+ for(const m of M.filter(m=>!taken.has(m.id)).sort(byGs).slice(0,EMAX*5-pr.length)){let best=null;
+  for(const p of ps){if(p.members.length>=5)continue;const g=gsSum(p.members);if(!best||p.members.length<best.n||(p.members.length===best.n&&g<best.g))best={p,n:p.members.length,g}}
+  best.p.members.push(m.id)}
+ ES={parties:ps}}
+$("eauto").addEventListener("click",()=>{if(!canWrite)return;
+ openSheet(`<h3 id="shT">จัด Elite อัตโนมัติ?</h3><p class="muted">เลือก 50 คนที่ Gear สูงสุด ให้ High Priest ที่ Gear สูงสุด 10 คนแยกไปปาร์ตี้ละคน แล้วเกลี่ยคนที่เหลือให้ Gear แต่ละปาร์ตี้ใกล้เคียงกัน${ES.parties.some(p=>p.members.length)?"<br><b>ทีม Elite ที่จัดไว้ตอนนี้จะถูกแทนที่</b>":""}</p>
+ <div class="acts"><button class="btn ghost" data-close>ยกเลิก</button><button class="btn pri" id="eaok">จัดเลย</button></div>`,()=>{$("eaok").onclick=()=>{eAuto();closeSheet();eChange();elmsg("จัดอัตโนมัติแล้ว ปรับเพิ่มได้ตามต้องการ")}});});
+$("eclear").addEventListener("click",()=>{if(!canWrite)return;
+ openSheet(`<h3 id="shT">ล้างทีม Elite ทั้งหมด?</h3><p class="muted">ทุกคนจะถูกนำออกจากทีม Elite</p>
+ <div class="acts"><button class="btn ghost" data-close>ยกเลิก</button><button class="btn pri" id="ecok">ล้างทั้งหมด</button></div>`,()=>{$("ecok").onclick=()=>{ES=defElite();closeSheet();eChange();elmsg("ล้างทีม Elite แล้ว")}});});
+function eliteText(){const n=ES.parties.reduce((a,p)=>a+p.members.length,0);
+ return `${GN} · ทีม Elite (${n}/50)\n\n`+ES.parties.filter(p=>p.members.length).map(p=>`${eLabel(p)} (${p.members.length}/5)\n`+
+  hpFirst(p.members).map(id=>`- ${MB[id].name} (${CL[MB[id].cls].t}${MB[id].gs?" · "+gsK(MB[id].gs):""})`).join("\n")).join("\n\n")}
+$("ecopy").addEventListener("click",async()=>{const t=eliteText();$("ecptx").value=t;
+ try{await navigator.clipboard.writeText(t);elmsg("คัดลอกแล้ว นำไปวางในแชทได้เลย");$("ecpbox").hidden=true}
+ catch(e){$("ecpbox").hidden=false;$("ecptx").select();elmsg("เลือกข้อความด้านล่างแล้วคัดลอกได้เลย")}});
+
 /* ---------- views ---------- */
-function renderAll(){renderMembers();if(!$("v-league").hidden)renderLeague()}
-function route(){const v=location.hash==="#league"?"league":"members";
- $("v-members").hidden=v!=="members";$("v-league").hidden=v!=="league";
+function renderAll(){renderMembers();if(!$("v-league").hidden)renderLeague();if(!$("v-elite").hidden)renderElite()}
+function route(){const v=location.hash==="#league"?"league":location.hash==="#elite"?"elite":"members";
+ $("v-members").hidden=v!=="members";$("v-league").hidden=v!=="league";$("v-elite").hidden=v!=="elite";
  for(const a of document.querySelectorAll(".tabs a"))a.dataset.v===v?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current");
- if(v==="league")renderLeague();else renderMembers();if(!$("ov").hidden)closeSheet();scrollTo(0,0)}
+ if(v==="league")renderLeague();else if(v==="elite")renderElite();else renderMembers();if(!$("ov").hidden)closeSheet();scrollTo(0,0)}
 addEventListener("hashchange",route);
 function setRO(){document.querySelectorAll(".editonly").forEach(x=>x.hidden=!canWrite);$("gn").style.cursor=canWrite?"pointer":"default";$("gn").title=canWrite?"แตะเพื่อเปลี่ยนชื่อกิลด์":""}
 
 /* ---------- local save (plain file) ---------- */
 const LK="ro-guild-v1";
-function lsSave(){try{localStorage.setItem(LK,JSON.stringify({v:2,gn:GN,ov:OV,league:LS}))}catch(e){}}
+function lsSave(){try{localStorage.setItem(LK,JSON.stringify({v:2,gn:GN,ov:OV,league:LS,elite:ES}))}catch(e){}}
 rebuild();
 if(LOCAL){try{const d=JSON.parse(localStorage.getItem(LK)||"null");
  if(d){if(d.ov&&typeof d.ov==="object")OV=d.ov;
   else for(const b of BASE){const o={},v=d.cls&&d.cls[b.id],n=d.names&&d.names[b.id],ps=d.pos&&d.pos[b.id];
    if(v)o.cls=v;if(n)o.name=n;if(ps)o.pos=ps;if(Object.keys(o).length)OV[b.id]=o}
-  rebuild();LS=clean(d.league);const g=cleanName(d.gn);if(g)GN=g}}catch(e){}}
+  rebuild();LS=clean(d.league);ES=eClean(d.elite);const g=cleanName(d.gn);if(g)GN=g}}catch(e){}}
 
 if(REMOTE)canWrite=false;
 showGN();setRO();route();
@@ -566,6 +693,7 @@ function applyState(st){if(!st||st.same)return;curVer=st.ver;
  const keep={};for(const id of Object.keys(busy))keep[id]=OV[id];
  OV=st.ov&&typeof st.ov==="object"?st.ov:{};for(const id in keep){if(keep[id])OV[id]=keep[id];else delete OV[id]}
  rebuild();if(!dirty&&!saving)LS=st.league?clean({parties:st.league}):defLeague();
+ if(!eDirty&&!eSaving)ES=st.elite?eClean({parties:st.elite}):defElite();
  GN=cleanName(st.gn)||"กิลด์ของเรา";showGN();if($("ov").hidden)renderAll();}
 if(REMOTE){
  $("lock").hidden=false;
@@ -580,7 +708,7 @@ if(REMOTE){
  msg("กำลังโหลดข้อมูล…");
  rpc("getState",-1).then(st=>{applyState(st);msg("")}).catch(()=>msg("โหลดข้อมูลไม่ได้ ลองรีเฟรชหน้า"));
  try{const p=localStorage.getItem("ro-guild-pin");if(p)rpc("checkPin",p).then(ok=>{if(ok){PIN=p;canWrite=true;setRO();renderAll();$("lock").textContent="ออกจากโหมดแก้ไข"}})}catch(e){}
- setInterval(()=>{if(document.hidden||dirty||saving||Object.keys(busy).length||!$("ov").hidden)return;rpc("getState",curVer).then(applyState).catch(()=>{})},15000);
+ setInterval(()=>{if(document.hidden||dirty||saving||eDirty||eSaving||Object.keys(busy).length||!$("ov").hidden)return;rpc("getState",curVer).then(applyState).catch(()=>{})},15000);
 }
 
 /* ---------- shared save (claude.ai) ---------- */

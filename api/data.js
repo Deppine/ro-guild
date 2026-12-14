@@ -10,7 +10,7 @@ const CLASSES = ['Knight','Crusader','Wizard','Sage','Hunter','Bard','Dancer','P
                  'Assassin','Rogue','Blacksmith','Alchemist','Rebel','Kanos'];
 const POSITIONS = ['L','C','V','S','E','M'];
 const LANES = ['T','M','B'];
-const K = { ov: 'guild:ov', league: 'guild:league', gn: 'guild:gn', ver: 'guild:ver' };
+const K = { ov: 'guild:ov', league: 'guild:league', gn: 'guild:gn', ver: 'guild:ver', elite: 'guild:elite' };
 
 const fail = (msg, status = 400) => Object.assign(new Error(msg), { status });
 const cleanName = s => typeof s === 'string' ? s.replace(/\s+/g, ' ').trim().slice(0, 40) : '';
@@ -57,8 +57,8 @@ const H = {
   async getState(since) {
     const ver = Number(await redis.get(K.ver)) || 0;
     if (since !== undefined && since !== null && Number(since) === ver) return { ver, same: true };
-    const [ov, league, gn] = await Promise.all([redis.hgetall(K.ov), redis.get(K.league), redis.get(K.gn)]);
-    return { ov: ov || {}, league: league || null, gn: gn ? String(gn) : '', ver };
+    const [ov, league, gn, elite] = await Promise.all([redis.hgetall(K.ov), redis.get(K.league), redis.get(K.gn), redis.get(K.elite)]);
+    return { ov: ov || {}, league: league || null, elite: elite || null, gn: gn ? String(gn) : '', ver };
   },
   async checkPin(pin, ip) { return checkPinRaw(pin, ip); },
   async setMember(pin, id, data, ip) {
@@ -94,6 +94,20 @@ const H = {
     const r = await tx.exec();
     return r[r.length - 1];
   },
+  // Elite event lineup: 10 parties x 5 = 50 members max
+  async setElite(pin, parties, ip) {
+    await auth(pin, ip);
+    if (!Array.isArray(parties)) throw fail('bad elite');
+    const seen = new Set();
+    const out = parties.slice(0, 10).map((p, i) => {
+      const mem = (p && Array.isArray(p.members) ? p.members : [])
+        .filter(x => typeof x === 'string' && ID_RE.test(x) && !seen.has(x)).slice(0, 5);
+      mem.forEach(x => seen.add(x));
+      return { id: 'e' + (i + 1), members: mem };
+    });
+    await redis.set(K.elite, out);
+    return redis.incr(K.ver);
+  },
   async setGuild(pin, name, ip) {
     await auth(pin, ip);
     const n = cleanName(name);
@@ -102,7 +116,7 @@ const H = {
     return redis.incr(K.ver);
   },
 };
-const ARITY = { getState: 1, checkPin: 1, setMember: 3, setLeague: 2, setGuild: 2, importRoster: 3 };
+const ARITY = { getState: 1, checkPin: 1, setMember: 3, setLeague: 2, setGuild: 2, importRoster: 3, setElite: 2 };
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
