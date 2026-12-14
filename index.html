@@ -113,6 +113,10 @@ textarea.cp{width:100%;min-height:150px;font:14px/1.5 Sarabun,sans-serif;backgro
 .menu .btn{justify-content:flex-start;width:100%}
 .plk{display:flex;flex-direction:column;gap:6px;margin-top:10px;max-height:52vh;overflow:auto}
 .plk .pc{cursor:pointer;min-height:52px}
+.istat{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+.istat div{background:var(--bg);border-radius:12px;padding:10px;text-align:center}
+.istat b{display:block;font:600 22px Kanit,sans-serif}.istat span{font-size:13px;color:var(--mute)}
+.inames{font-size:14px;color:var(--mute);background:var(--bg);border-radius:12px;padding:8px 10px;margin-top:6px;max-height:120px;overflow:auto}
 @media(max-width:860px){.lg{grid-template-columns:minmax(0,1fr)}.pool{display:none}}
 @media(max-width:600px){.head .grow{flex-basis:100%}.ov{align-items:flex-end;padding:0}.sheet{border-radius:22px 22px 0 0;max-height:92vh}.gn small{display:none}.bar .wrap{min-height:56px}.tabs a{padding:0 14px}}
 </style>
@@ -127,8 +131,9 @@ textarea.cp{width:100%;min-height:150px;font:14px/1.5 Sarabun,sans-serif;backgro
 <main>
 <section class="wrap" id="v-members">
   <div class="head"><div class="grow"><h1>สมาชิกกิลด์</h1><p id="msum"></p></div>
+    <button class="btn editonly" id="mimp" type="button">นำเข้าไฟล์ Excel</button><input type="file" id="mfile" accept=".csv,.xlsx,.xls,text/csv" hidden>
     <button class="btn pri editonly" id="madd" type="button">+ เพิ่มสมาชิก</button>
-    <select class="sel" id="sort" aria-label="เรียงตาม"><option value="pos">เรียงตามตำแหน่ง</option><option value="cls">เรียงตามอาชีพ</option><option value="name">เรียงตามชื่อ</option></select>
+    <select class="sel" id="sort" aria-label="เรียงตาม"><option value="pos">เรียงตามตำแหน่ง</option><option value="cls">เรียงตามอาชีพ</option><option value="gs">เรียงตาม Gear</option><option value="name">เรียงตามชื่อ</option></select>
   </div>
   <input class="search" id="q" type="search" placeholder="ค้นหาชื่อสมาชิก…" aria-label="ค้นหาชื่อสมาชิก">
   <div class="chips" id="fcls" aria-label="กรองตามอาชีพ"></div>
@@ -163,13 +168,22 @@ textarea.cp{width:100%;min-height:150px;font:14px/1.5 Sarabun,sans-serif;backgro
 <script>
 {
 const CL={
-Knight:{t:"Knight",c:"#e0443e",a:"KN"},Crusader:{t:"Crusader",c:"#b3283f",a:"CR"},
-Wizard:{t:"Wizard",c:"#3b82d9",a:"WZ"},Sage:{t:"Sage",c:"#2458a6",a:"SG"},
-Hunter:{t:"Hunter",c:"#e8962a",a:"HT"},Bard:{t:"Bard",c:"#c27618",a:"BD"},Dancer:{t:"Dancer",c:"#f2b23f",a:"DC"},
-Priest:{t:"Priest",c:"#36a653",a:"PR"},Monk:{t:"Monk",c:"#1f7a3c",a:"MK"},
-Assassin:{t:"Assassin",c:"#8a5ad8",a:"AS"},Rogue:{t:"Rogue",c:"#6438b0",a:"RG"},
-Blacksmith:{t:"Blacksmith",c:"#c9642c",a:"BS"},Alchemist:{t:"Alchemist",c:"#9e4520",a:"AL"},
-Rebel:{t:"Rebel",c:"#7b3a2d",a:"RB"},Kanos:{t:"คานอส",c:"#1d9c88",a:"KA"}};
+Knight:{t:"Lord Knight",c:"#e0443e",a:"LK"},Crusader:{t:"Paladin",c:"#b3283f",a:"PA"},
+Wizard:{t:"High Wizard",c:"#3b82d9",a:"HW"},Sage:{t:"Scholar",c:"#2458a6",a:"SC"},
+Hunter:{t:"Sniper",c:"#e8962a",a:"SN"},Bard:{t:"Clown",c:"#c27618",a:"CL"},Dancer:{t:"Gypsy",c:"#f2b23f",a:"GY"},
+Priest:{t:"High Priest",c:"#36a653",a:"HP"},Monk:{t:"Champion",c:"#1f7a3c",a:"CH"},
+Assassin:{t:"Assassin Cross",c:"#8a5ad8",a:"AX"},Rogue:{t:"Stalker",c:"#6438b0",a:"ST"},
+Blacksmith:{t:"Whitesmith",c:"#c9642c",a:"WS"},Alchemist:{t:"Creator",c:"#9e4520",a:"CT"},
+Rebel:{t:"Night Walker",c:"#7b3a2d",a:"NW"},Kanos:{t:"อาลิเทีย",c:"#1d9c88",a:"AT"}};
+/* names from the in-game export (3rd class), older 2nd-class names, and Thai → class key */
+const CMAP={};
+for(const [k,ns] of Object.entries({Knight:"lord knight,knight,rune knight",Crusader:"paladin,crusader,royal guard",Wizard:"high wizard,wizard,warlock",
+ Sage:"scholar,professor,sage,sorcerer",Hunter:"sniper,hunter,ranger",Bard:"clown,minstrel,bard,maestro",Dancer:"gypsy,dancer,wanderer",
+ Priest:"high priest,priest,arch bishop,archbishop",Monk:"champion,monk,sura",Assassin:"assassin cross,assassin,guillotine cross",
+ Rogue:"stalker,rogue,shadow chaser",Blacksmith:"whitesmith,mastersmith,blacksmith,mechanic",Alchemist:"creator,biochemist,alchemist,genetic",
+ Rebel:"night walker,nightwalker,rebel,rebellion,gunslinger",Kanos:"อาลิเทีย,คานอส,kanos,aletheia"}))
+ for(const n of ns.split(","))CMAP[n.replace(/\s+/g,"")]=k;
+const clsOf=t=>CMAP[String(t||"").toLowerCase().replace(/\s+/g,"")]||null;
 const PO={L:["หัวหน้า Guild",1],C:["ผู้บัญชาการ",2],V:["รองหัวหน้า Guild",3],S:["Charming Star",4],E:["Elite",5],M:["สมาชิกทั่วไป",6]};
 const PF=[["","ทุกตำแหน่ง",()=>true],["lead","ผู้บริหาร",p=>"LCV".includes(p)],["S","Charming Star",p=>p==="S"],["E","Elite",p=>p==="E"],["M","สมาชิกทั่วไป",p=>p==="M"]];
 const LN={T:{t:"Top Lane",s:"Top",c:"#f08a3c"},M:{t:"Mid Lane",s:"Mid",c:"#9a7cf0"},B:{t:"Bottom Lane",s:"Bottom",c:"#3fa9e8"}};
@@ -230,6 +244,9 @@ const $=id=>document.getElementById(id);
 const cleanName=s=>typeof s==="string"?s.replace(/\s+/g," ").trim().slice(0,40):"";
 const bd=(k,sm)=>`<span class="bd${sm?" sm":""}" style="background:${CL[k].c}" aria-hidden="true">${CL[k].a}</span>`;
 const byTh=(a,b)=>a.localeCompare(b,"th");
+const gsK=g=>g>=1000?(g/1000).toFixed(1).replace(/\.0$/,"")+"k":String(g);
+const info=m=>[CL[m.cls].t,m.lv?"Lv."+m.lv:"",m.gs?"Gear "+gsK(m.gs):""].filter(Boolean).join(" · ");
+const rankT=m=>m.pos==="M"?m.rk:PO[m.pos][0];
 let GN="กิลด์ของเรา",db=null,canWrite=true,fCls="",fPos="";
 const GS=!!(window.google&&google.script&&google.script.run);
 const API=typeof window.GUILD_API==="string"?window.GUILD_API:"";
@@ -239,7 +256,7 @@ const call=(fn,...a)=>new Promise((res,rej)=>google.script.run.withSuccessHandle
 const rpc=GS?call:(fn,...a)=>fetch(API,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({fn,args:a})})
  .then(async r=>{const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||("HTTP "+r.status));return j.result});
 let PIN="",curVer=-1;
-const BK=REMOTE?{member:(id,o)=>rpc("setMember",PIN,id,o||null),league:p=>rpc("setLeague",PIN,p),gn:v=>rpc("setGuild",PIN,v)}:null;
+const BK=REMOTE?{importRoster:(ov,p)=>rpc("importRoster",PIN,ov,p),member:(id,o)=>rpc("setMember",PIN,id,o||null),league:p=>rpc("setLeague",PIN,p),gn:v=>rpc("setGuild",PIN,v)}:null;
 
 /* ---------- sheet (dialog) ---------- */
 let lastFocus=null,onClose=null;
@@ -272,9 +289,9 @@ function renderMembers(){
  $("fpos").innerHTML=PF.map(([k,t,f])=>`<button class="chip" data-p="${k}" aria-pressed="${fPos===k}">${t} <em>${M.filter(m=>f(m.pos)).length}</em></button>`).join("");
  const q=$("q").value.trim().toLowerCase(),pf=PF.find(x=>x[0]===fPos)[2],sb=$("sort").value;
  const L=M.filter(m=>(!q||m.name.toLowerCase().includes(q))&&(!fCls||m.cls===fCls)&&pf(m.pos));
- L.sort((a,b)=>sb==="name"?byTh(a.name,b.name):sb==="cls"?byTh(CL[a.cls].t,CL[b.cls].t)||byTh(a.name,b.name):PO[a.pos][1]-PO[b.pos][1]||byTh(CL[a.cls].t,CL[b.cls].t)||byTh(a.name,b.name));
+ L.sort((a,b)=>sb==="gs"?b.gs-a.gs||byTh(a.name,b.name):sb==="name"?byTh(a.name,b.name):sb==="cls"?byTh(CL[a.cls].t,CL[b.cls].t)||byTh(a.name,b.name):PO[a.pos][1]-PO[b.pos][1]||byTh(CL[a.cls].t,CL[b.cls].t)||byTh(a.name,b.name));
  $("mcnt").textContent=L.length===M.length?`ทั้งหมด ${M.length} คน`:`แสดง ${L.length} จาก ${M.length} คน`;
- $("mlist").innerHTML=L.length?L.map(m=>`<button class="mcard" data-m="${m.id}" type="button">${bd(m.cls)}<span class="tx"><b>${esc(m.name)}</b><small>${esc(CL[m.cls].t)}</small></span>${m.pos!=="M"?`<span class="tag">${esc(PO[m.pos][0])}</span>`:""}</button>`).join("")
+ $("mlist").innerHTML=L.length?L.map(m=>`<button class="mcard" data-m="${m.id}" type="button">${bd(m.cls)}<span class="tx"><b>${esc(m.name)}</b><small>${esc(info(m))}</small></span>${rankT(m)?`<span class="tag">${esc(rankT(m))}</span>`:""}</button>`).join("")
   :`<div class="empty">ไม่พบสมาชิกที่ตรงกับที่ค้นหา</div>`;
 }
 $("fcls").addEventListener("click",e=>{const b=e.target.closest("[data-c]");if(!b)return;fCls=b.dataset.c;renderMembers()});
@@ -285,16 +302,17 @@ $("mlist").addEventListener("click",e=>{const b=e.target.closest("[data-m]");if(
 function teamOf(id){const p=where(id);if(!p)return"";const ps=LS.parties.filter(x=>x.lane===p.lane);return `${LN[p.lane].t} · Party ${ps.indexOf(p)+1}${ldr(p)===id?" (หัวหน้า)":""}`}
 function rebuild(){
  const vc=x=>typeof x==="string"&&CL[x]?x:null,vp=x=>typeof x==="string"&&PO[x]?x:null;
+ const ex=o=>({rk:cleanName(o.rk),lv:Number(o.lv)||0,gs:Number(o.gs)||0});
  M=[];for(const b of BASE){const o=OV[b.id]||{};if(o.deleted)continue;
-  M.push({id:b.id,name:cleanName(o.name)||b.name,cls:vc(o.cls)||b.cls,pos:vp(o.pos)||b.pos})}
+  M.push({id:b.id,name:cleanName(o.name)||b.name,cls:vc(o.cls)||b.cls,pos:vp(o.pos)||b.pos,...ex(o)})}
  for(const [id,o] of Object.entries(OV)){if(BIDS.has(id)||!o||!o.added)continue;const n=cleanName(o.name);if(!n)continue;
-  M.push({id,name:n,cls:vc(o.cls)||"Priest",pos:vp(o.pos)||"M"})}
+  M.push({id,name:n,cls:vc(o.cls)||"Priest",pos:vp(o.pos)||"M",...ex(o)})}
  MB=Object.fromEntries(M.map(m=>[m.id,m]));
  if(typeof LS!=="undefined")LS=clean(LS);
 }
 function setMember(id,data){OV[id]=data;rebuild();renderAll();persist(id)}
 function openMember(id){const isNew=!id,m=isNew?{name:"",cls:"",pos:"M"}:MB[id];if(!m)return;const team=isNew?"":teamOf(id);
- if(!canWrite){if(isNew)return;openSheet(`<div style="display:flex;gap:12px;align-items:center">${bd(m.cls)}<div><h3 id="shT">${esc(m.name)}</h3><div class="muted">${esc(CL[m.cls].t)} · ${esc(PO[m.pos][0])}</div></div></div>
+ if(!canWrite){if(isNew)return;openSheet(`<div style="display:flex;gap:12px;align-items:center">${bd(m.cls)}<div><h3 id="shT">${esc(m.name)}</h3><div class="muted">${esc(info(m))} · ${esc(rankT(m)||PO.M[0])}</div></div></div>
   <p class="muted">${team?`ทีมกิลลีค: ${esc(team)}`:"ยังไม่ได้จัดทีมกิลลีค"}</p><div class="acts"><button class="btn" data-close>ปิด</button></div>`);return}
  let c=m.cls,p=m.pos,armed=false;
  openSheet(`<h3 id="shT">${isNew?"เพิ่มสมาชิกใหม่":"แก้ไขข้อมูลสมาชิก"}</h3><div class="muted">${isNew?"กรอกชื่อ เลือกอาชีพและตำแหน่ง":team?`ทีมกิลลีค: ${esc(team)}`:"ยังไม่ได้จัดทีมกิลลีค"}</div>
@@ -312,7 +330,8 @@ function openMember(id){const isNew=!id,m=isNew?{name:"",cls:"",pos:"M"}:MB[id];
    closeSheet();
    if(isNew){const nid="a"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);setMember(nid,{added:true,name:n,cls:c,pos:p});msg(`เพิ่ม ${n} แล้ว`);return}
    if(n===m.name&&c===m.cls&&p===m.pos)return;
-   setMember(id,BIDS.has(id)?{name:n,cls:c,pos:p}:{added:true,name:n,cls:c,pos:p})};
+   const o={name:n,cls:c,pos:p};if(m.lv)o.lv=m.lv;if(m.gs)o.gs=m.gs;if(m.rk&&p===m.pos)o.rk=m.rk;if(!BIDS.has(id))o.added=true;
+   setMember(id,o)};
   $("dsave").onclick=go;$("dn").onkeydown=e=>{if(e.key==="Enter")go()};
   if(!isNew)$("ddel").onclick=e=>{if(!armed){armed=true;e.currentTarget.textContent="กดอีกครั้งเพื่อยืนยันลบ";return}
    closeSheet();removeFrom(id);
@@ -326,6 +345,67 @@ async function persist(id){
  try{do{busy[id]=1;const o=OV[id];if(BK){curVer=await BK.member(id,o);continue}const ref=db.collection("classes").doc(id);if(o)await ref.set(o);else await ref.delete();}while(busy[id]===2);msg("บันทึกแล้ว")}
  catch(err){msg(errMsg(err))}finally{delete busy[id]}
 }
+
+/* ---------- import from Excel / CSV ---------- */
+function parseCSV(t){const rows=[];let row=[],f="",q=false;t=t.replace(/^\ufeff/,"");
+ for(let i=0;i<t.length;i++){const ch=t[i];
+  if(q){if(ch==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=ch;continue}
+  if(ch==='"')q=true;else if(ch===","){row.push(f);f=""}else if(ch==="\n"||ch==="\r"){if(ch==="\r"&&t[i+1]==="\n")i++;row.push(f);rows.push(row);row=[];f=""}else f+=ch}
+ if(f||row.length){row.push(f);rows.push(row)}return rows.filter(r=>r.some(x=>String(x).trim()))}
+let XLSXp=null;
+const loadXLSX=()=>XLSXp||(XLSXp=new Promise((res,rej)=>{if(window.XLSX)return res(window.XLSX);const s=document.createElement("script");
+ s.src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js";s.onload=()=>res(window.XLSX);s.onerror=()=>{XLSXp=null;rej(new Error("xlsx"))};document.head.appendChild(s)}));
+async function readRows(file){
+ if(/\.xlsx?$/i.test(file.name)){const X=await loadXLSX();const wb=X.read(await file.arrayBuffer(),{type:"array"});
+  return X.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:false,defval:""}).filter(r=>r.some(x=>String(x).trim()))}
+ const buf=await file.arrayBuffer();let t=new TextDecoder("utf-8").decode(buf);
+ if(t.includes("\ufffd"))try{t=new TextDecoder("windows-874").decode(buf)}catch(e){}
+ return parseCSV(t)}
+const POBY=Object.fromEntries(Object.entries(PO).map(([k,v])=>[v[0].toLowerCase().replace(/\s+/g,""),k]));
+function rowsToRoster(rows){
+ const hi=rows.findIndex(r=>r.some(x=>/ชื่อ|name/i.test(x))&&r.some(x=>/คลาส|อาชีพ|class|job/i.test(x)));
+ if(hi<0)throw new Error("ไม่พบหัวคอลัมน์ ชื่อผู้เล่น และ คลาส ในไฟล์");
+ const h=rows[hi].map(x=>String(x).trim().toLowerCase());
+ const col=re=>h.findIndex(x=>re.test(x));
+ const cN=col(/ชื่อ|name/),cC=col(/คลาส|อาชีพ|class|job/),cP=col(/ตำแหน่ง|position|rank/),cL=col(/^lv|level|เลเวล/),cG=col(/gear|เกียร์/);
+ const out=[],seen=new Set(),bad=[];
+ for(const r of rows.slice(hi+1)){const name=cleanName(String(r[cN]??""));if(!name||seen.has(name))continue;seen.add(name);
+  const rawC=String(r[cC]??"").trim(),cls=clsOf(rawC);if(!cls)bad.push(`${name} (${rawC||"ไม่มีคลาส"})`);
+  const pt=cleanName(String(r[cP]??"")),pos=POBY[pt.toLowerCase().replace(/\s+/g,"")]||"M";
+  const o={name,cls:cls||"Priest",pos};if(pos==="M"&&pt&&pt!==PO.M[0])o.rk=pt.slice(0,24);
+  const lv=parseInt(String(r[cL]??"").replace(/[^\d]/g,""),10);if(lv>0&&lv<1000)o.lv=lv;
+  const gs=parseInt(String(r[cG]??"").replace(/[^\d]/g,""),10);if(gs>0)o.gs=gs;
+  out.push(o)}
+ if(!out.length)throw new Error("ไม่พบรายชื่อสมาชิกในไฟล์");
+ if(out.length>300)throw new Error("รายชื่อเยอะเกินไป (สูงสุด 300 คน)");
+ return {list:out,bad}}
+function planImport(list){
+ const byName=new Map(M.map(m=>[m.name,m.id])),used=new Set(),ov={};let nNew=0,nUpd=0;const added=[];
+ for(const o of list){let id=byName.get(o.name);
+  if(id&&!used.has(id)){used.add(id);nUpd++;ov[id]=BIDS.has(id)?{...o}:{added:true,...o}}
+  else{do{id="a"+Date.now().toString(36)+Math.random().toString(36).slice(2,7)}while(ov[id]||MB[id]);ov[id]={added:true,...o};nNew++;added.push(o.name)}}
+ const gone=M.filter(m=>!used.has(m.id)).map(m=>m.name);
+ for(const b of BASE)if(!ov[b.id])ov[b.id]={deleted:true};
+ return {ov,nNew,nUpd,added,gone}}
+$("mimp").addEventListener("click",()=>{if(canWrite){$("mfile").value="";$("mfile").click()}});
+$("mfile").addEventListener("change",async e=>{const f=e.target.files[0];if(!f)return;
+ let R,P;msg("กำลังอ่านไฟล์…");
+ try{R=rowsToRoster(await readRows(f));P=planImport(R.list)}catch(err){msg("");openSheet(`<h3 id="shT">นำเข้าไม่ได้</h3><p class="muted">${esc(err.message==="xlsx"?"โหลดตัวอ่านไฟล์ Excel ไม่ได้ ลองบันทึกเป็น .csv แล้วนำเข้าใหม่":err.message)}</p><div class="acts"><button class="btn pri" data-close>ปิด</button></div>`);return}
+ msg("");const nm=a=>a.length?`<div class="inames">${a.map(esc).join(", ")}</div>`:"";
+ openSheet(`<h3 id="shT">นำเข้าข้อมูลสมาชิก</h3><div class="muted">${esc(f.name)} · ${R.list.length} คน</div>
+ <div class="istat"><div><b>${P.nUpd}</b><span>อัปเดต</span></div><div><b>${P.nNew}</b><span>เพิ่มใหม่</span></div><div><b>${P.gone.length}</b><span>ลบออก</span></div></div>
+ ${P.added.length?`<div class="lbl">สมาชิกใหม่</div>${nm(P.added)}`:""}
+ ${P.gone.length?`<div class="lbl">จะถูกลบออกจากเว็บ (ไม่มีในไฟล์)</div>${nm(P.gone)}`:""}
+ ${R.bad.length?`<div class="lbl" style="color:#d93a4a">ไม่รู้จักคลาส (ตั้งเป็น High Priest ไว้ก่อน)</div>${nm(R.bad)}`:""}
+ <p class="muted" style="margin-top:14px">ข้อมูลสมาชิกทั้งหมดบนเว็บจะถูกแทนที่ด้วยไฟล์นี้ คนที่ชื่อตรงกันจะอยู่ในทีมกิลลีคเดิม</p>
+ <p class="status" id="ierr" style="color:#d93a4a;margin:6px 0 0"></p>
+ <div class="acts"><button class="btn ghost" data-close>ยกเลิก</button><button class="btn pri" id="iok" type="button">แทนที่ข้อมูลทั้งหมด</button></div>`,()=>{
+  $("iok").onclick=async()=>{$("iok").disabled=true;
+   const prevOV=OV,prevLS=LS;OV=P.ov;rebuild();
+   if(BK){try{curVer=await BK.importRoster(P.ov,LS.parties)}catch(err){OV=prevOV;LS=prevLS;rebuild();$("ierr").textContent=errMsg(err);$("iok").disabled=false;return}}
+   else if(db){OV=prevOV;LS=prevLS;rebuild();$("ierr").textContent="โหมดนี้ยังนำเข้าไม่ได้";return}
+   else lsSave();
+   closeSheet();renderAll();msg(`นำเข้าแล้ว ${R.list.length} คน`)}});});
 
 /* ---------- league ---------- */
 const defLeague=()=>({parties:["T","M","B"].flatMap(l=>[1,2,3,4].map(i=>({id:l+i,lane:l,members:[],leader:null})))});
@@ -374,7 +454,7 @@ function renderLeague(){
  const q=$("pq").value.trim().toLowerCase(),fc=$("pcl").value;
  const P=M.filter(m=>!used.has(m.id)&&(!q||m.name.toLowerCase().includes(q))&&(!fc||m.cls===fc)).sort((a,b)=>byTh(CL[a.cls].t,CL[b.cls].t)||byTh(a.name,b.name));
  $("pcnt").textContent=`${M.length-used.size} คน`;
- $("plist").innerHTML=P.length?P.map(m=>`<div class="pc" draggable="${canWrite}" data-m="${m.id}">${bd(m.cls,1)}<span class="tx"><b>${esc(m.name)}</b><small>${esc(CL[m.cls].t)}</small></span></div>`).join(""):`<p class="muted" style="padding:8px;margin:0">ไม่มีรายชื่อ</p>`;
+ $("plist").innerHTML=P.length?P.map(m=>`<div class="pc" draggable="${canWrite}" data-m="${m.id}">${bd(m.cls,1)}<span class="tx"><b>${esc(m.name)}</b><small>${esc(info(m))}</small></span></div>`).join(""):`<p class="muted" style="padding:8px;margin:0">ไม่มีรายชื่อ</p>`;
  $("lanes").innerHTML=Object.entries(LN).map(([l,L])=>{const ps=LS.parties.filter(p=>p.lane===l);
   return `<section class="lane" id="lane-${l}" style="--lc:${L.c}"><h2>${L.t}<small>${ps.length} ปาร์ตี้ · ${ps.reduce((a,p)=>a+p.members.length,0)} คน</small></h2><div class="parties">${
   ps.map((p,i)=>{const lead=ldr(p),mem=ordered(p);
@@ -382,7 +462,7 @@ function renderLeague(){
    <select data-lane="${p.id}" aria-label="ย้ายเลนของ Party ${i+1}">${Object.entries(LN).map(([k,v])=>`<option value="${k}"${k===l?" selected":""}>${v.s}</option>`).join("")}</select>
    ${p.members.length?"":`<button class="ib" data-delp="${p.id}" title="ลบปาร์ตี้นี้" aria-label="ลบปาร์ตี้นี้">✕</button>`}</div>
    <div class="dots">${mem.map(id=>`<i style="background:${CL[MB[id].cls].c}" title="${esc(CL[MB[id].cls].t)}"></i>`).join("")}</div>
-   ${mem.map(id=>{const m=MB[id];return `<button class="slot" type="button" draggable="${canWrite}" data-m="${id}">${bd(m.cls,1)}<span class="tx"><b>${esc(m.name)}</b><small>${esc(CL[m.cls].t)}</small></span>${id===lead?'<span class="crown" title="หัวหน้าปาร์ตี้" aria-label="หัวหน้าปาร์ตี้">♛</span>':""}</button>`}).join("")}
+   ${mem.map(id=>{const m=MB[id];return `<button class="slot" type="button" draggable="${canWrite}" data-m="${id}">${bd(m.cls,1)}<span class="tx"><b>${esc(m.name)}</b><small>${esc(info(m))}</small></span>${id===lead?'<span class="crown" title="หัวหน้าปาร์ตี้" aria-label="หัวหน้าปาร์ตี้">♛</span>':""}</button>`}).join("")}
    ${Array.from({length:5-p.members.length},(_,k)=>canWrite?`<button class="slot add" type="button" data-add="${p.id}" aria-label="เพิ่มสมาชิกช่องที่ ${p.members.length+k+1}">+ เพิ่ม</button>`:`<div class="slot add" aria-hidden="true">ว่าง</div>`).join("")}</div>`}).join("")
   }<button class="addp" type="button" data-addp="${l}">+ เพิ่มปาร์ตี้</button></div></section>`}).join("");
 }
@@ -394,7 +474,7 @@ function openPicker(pid){const p=PT(pid);if(!p)return;let fc="",q="";
  const draw=()=>{const used=new Set(LS.parties.flatMap(x=>x.members));
   const L=M.filter(m=>!used.has(m.id)&&(!q||m.name.toLowerCase().includes(q))&&(!fc||m.cls===fc)).sort((a,b)=>byTh(CL[a.cls].t,CL[b.cls].t)||byTh(a.name,b.name));
   $("pkn").textContent=`${pLabel(p)} · ${p.members.length}/5`;
-  $("pkl").innerHTML=L.length?L.map(m=>`<button class="pc" type="button" data-pick="${m.id}">${bd(m.cls,1)}<span class="tx"><b>${esc(m.name)}</b><small>${esc(CL[m.cls].t)}</small></span></button>`).join(""):`<p class="muted">ไม่มีคนที่ยังไม่ได้จัด${fc||q?"ตามที่กรอง":""}</p>`;};
+  $("pkl").innerHTML=L.length?L.map(m=>`<button class="pc" type="button" data-pick="${m.id}">${bd(m.cls,1)}<span class="tx"><b>${esc(m.name)}</b><small>${esc(info(m))}</small></span></button>`).join(""):`<p class="muted">ไม่มีคนที่ยังไม่ได้จัด${fc||q?"ตามที่กรอง":""}</p>`;};
  const cnt={};M.forEach(m=>cnt[m.cls]=1);
  openSheet(`<h3 id="shT">เพิ่มสมาชิก</h3><div class="muted" id="pkn"></div>
   <input class="search" id="pkq" type="search" placeholder="ค้นหาชื่อ…" aria-label="ค้นหาชื่อ" style="margin-top:12px">
@@ -450,7 +530,7 @@ $("v-league").addEventListener("dragend",()=>{dragId=null;clr()});
 // copy + clear
 function leagueText(){return `${GN} · ทีมกิลลีค\n\n`+Object.entries(LN).map(([l,L])=>{const ps=LS.parties.filter(p=>p.lane===l);
  return `【${L.t.toUpperCase()}】\n`+ps.map((p,i)=>{const mem=ordered(p),lead=ldr(p);
-  return `Party ${i+1} (${p.members.length}/5)\n`+(mem.length?mem.map(id=>`${id===lead?"♛ ":"- "}${MB[id].name} (${CL[MB[id].cls].t})`).join("\n"):"- ว่าง")}).join("\n\n")}).join("\n\n")}
+  return `Party ${i+1} (${p.members.length}/5)\n`+(mem.length?mem.map(id=>`${id===lead?"♛ ":"- "}${MB[id].name} (${CL[MB[id].cls].t}${MB[id].gs?" · "+gsK(MB[id].gs):""})`).join("\n"):"- ว่าง")}).join("\n\n")}).join("\n\n")}
 $("lcopy").addEventListener("click",async()=>{const t=leagueText();$("cptx").value=t;
  try{await navigator.clipboard.writeText(t);lmsg("คัดลอกแล้ว นำไปวางในแชทได้เลย");$("cpbox").hidden=true}
  catch(e){$("cpbox").hidden=false;$("cptx").select();lmsg("เลือกข้อความด้านล่างแล้วคัดลอกได้เลย")}});

@@ -14,6 +14,29 @@ const K = { ov: 'guild:ov', league: 'guild:league', gn: 'guild:gn', ver: 'guild:
 
 const fail = (msg, status = 400) => Object.assign(new Error(msg), { status });
 const cleanName = s => typeof s === 'string' ? s.replace(/\s+/g, ' ').trim().slice(0, 40) : '';
+const ID_RE = /^[ma][a-z0-9]{1,24}$/;
+
+function cleanMember(data) {
+  const c = {};
+  if (data.deleted) { c.deleted = true; return c; }
+  if (data.added) c.added = true;
+  const n = cleanName(data.name); if (n) c.name = n;
+  if (CLASSES.includes(data.cls)) c.cls = data.cls;
+  if (POSITIONS.includes(data.pos)) c.pos = data.pos;
+  const rk = cleanName(data.rk).slice(0, 24); if (rk) c.rk = rk;
+  const lv = Number(data.lv); if (Number.isInteger(lv) && lv > 0 && lv < 1000) c.lv = lv;
+  const gs = Number(data.gs); if (Number.isFinite(gs) && gs > 0 && gs < 1e8) c.gs = Math.round(gs);
+  return c;
+}
+function cleanLeague(parties) {
+  if (!Array.isArray(parties)) throw fail('bad league');
+  return parties.slice(0, 60).filter(p => p && typeof p.id === 'string' && LANES.includes(p.lane)).map(p => ({
+    id: String(p.id).slice(0, 12),
+    lane: p.lane,
+    members: (Array.isArray(p.members) ? p.members : []).filter(x => typeof x === 'string').slice(0, 5).map(x => x.slice(0, 26)),
+    leader: typeof p.leader === 'string' ? p.leader.slice(0, 26) : null,
+  }));
+}
 
 async function checkPinRaw(pin, ip) {
   const real = process.env.EDIT_PIN;
@@ -40,14 +63,9 @@ const H = {
   async checkPin(pin, ip) { return checkPinRaw(pin, ip); },
   async setMember(pin, id, data, ip) {
     await auth(pin, ip);
-    if (typeof id !== 'string' || !/^[ma][a-z0-9]{1,24}$/.test(id)) throw fail('bad id');
+    if (typeof id !== 'string' || !ID_RE.test(id)) throw fail('bad id');
     if (data && typeof data === 'object') {
-      const c = {};
-      if (data.deleted) c.deleted = true;
-      if (data.added) c.added = true;
-      const n = cleanName(data.name); if (n) c.name = n;
-      if (CLASSES.includes(data.cls)) c.cls = data.cls;
-      if (POSITIONS.includes(data.pos)) c.pos = data.pos;
+      const c = cleanMember(data);
       if ((await redis.hlen(K.ov)) >= 400 && !(await redis.hexists(K.ov, id))) throw fail('too many members');
       await redis.hset(K.ov, { [id]: c });
     } else {
@@ -57,15 +75,24 @@ const H = {
   },
   async setLeague(pin, parties, ip) {
     await auth(pin, ip);
-    if (!Array.isArray(parties)) throw fail('bad league');
-    const out = parties.slice(0, 60).filter(p => p && typeof p.id === 'string' && LANES.includes(p.lane)).map(p => ({
-      id: String(p.id).slice(0, 12),
-      lane: p.lane,
-      members: (Array.isArray(p.members) ? p.members : []).filter(x => typeof x === 'string').slice(0, 5).map(x => x.slice(0, 26)),
-      leader: typeof p.leader === 'string' ? p.leader.slice(0, 26) : null,
-    }));
-    await redis.set(K.league, out);
+    await redis.set(K.league, cleanLeague(parties));
     return redis.incr(K.ver);
+  },
+  // Replace the whole roster at once (Excel/CSV import)
+  async importRoster(pin, ov, league, ip) {
+    await auth(pin, ip);
+    if (!ov || typeof ov !== 'object' || Array.isArray(ov)) throw fail('bad roster');
+    const entries = Object.entries(ov);
+    if (entries.length > 400) throw fail('too many members');
+    const out = {};
+    for (const [id, d] of entries) if (ID_RE.test(id) && d && typeof d === 'object') out[id] = cleanMember(d);
+    const tx = redis.multi();
+    tx.del(K.ov);
+    if (Object.keys(out).length) tx.hset(K.ov, out);
+    tx.set(K.league, cleanLeague(league));
+    tx.incr(K.ver);
+    const r = await tx.exec();
+    return r[r.length - 1];
   },
   async setGuild(pin, name, ip) {
     await auth(pin, ip);
@@ -75,7 +102,7 @@ const H = {
     return redis.incr(K.ver);
   },
 };
-const ARITY = { getState: 1, checkPin: 1, setMember: 3, setLeague: 2, setGuild: 2 };
+const ARITY = { getState: 1, checkPin: 1, setMember: 3, setLeague: 2, setGuild: 2, importRoster: 3 };
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
