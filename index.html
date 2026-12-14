@@ -30,7 +30,7 @@ button{cursor:pointer}
 .bar .wrap{display:flex;align-items:center;gap:10px;min-height:60px;flex-wrap:wrap}
 .gn{font:600 19px Kanit,sans-serif;margin-right:auto;background:none;border:0;padding:6px 0;text-align:left;display:flex;gap:8px;align-items:center}
 .gn small{font:500 13px Sarabun,sans-serif;color:var(--mute)}
-.tabs{display:flex;background:var(--bg);border-radius:99px;padding:4px;gap:2px}
+.tabs{display:flex;background:var(--bg);border-radius:99px;padding:4px;gap:2px;overflow-x:auto;max-width:100%;scrollbar-width:none}
 .tabs a{font:600 15px Kanit,sans-serif;color:var(--mute);text-decoration:none;padding:0 18px;min-height:40px;display:flex;align-items:center;border-radius:99px;white-space:nowrap}
 .tabs a[aria-current=page]{background:var(--pink);color:#fff}
 main{padding:22px 0 60px}
@@ -121,6 +121,9 @@ textarea.cp{width:100%;min-height:150px;font:14px/1.5 Sarabun,sans-serif;backgro
 .istat b{display:block;font:600 22px Kanit,sans-serif}.istat span{font-size:13px;color:var(--mute)}
 .inames{font-size:14px;color:var(--mute);background:var(--bg);border-radius:12px;padding:8px 10px;margin-top:6px;max-height:120px;overflow:auto}
 @media(max-width:860px){.lg{grid-template-columns:minmax(0,1fr)}.pool{display:none}}
+.off{font-size:12px;font-weight:600;border-radius:99px;padding:1px 8px;white-space:nowrap;color:light-dark(#b42335,#ff8a97);background:light-dark(#ffe9ec,#3b1820)}
+.off.mid{color:light-dark(#9a5b00,#f5c25b);background:light-dark(#fff3d6,#3a2e12)}
+.crow{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
 @media(max-width:600px){.head .grow{flex-basis:100%}.ov{align-items:flex-end;padding:0}.sheet{border-radius:22px 22px 0 0;max-height:92vh}.gn small{display:none}.bar .wrap{min-height:56px}.tabs a{padding:0 14px}}
 </style>
 </head>
@@ -128,7 +131,7 @@ textarea.cp{width:100%;min-height:150px;font:14px/1.5 Sarabun,sans-serif;backgro
 <header class="bar"><div class="wrap">
   <button class="gn" id="gn" type="button"><span id="gnt">กิลด์ของเรา</span><small>RO The New World</small></button>
   <button class="btn" id="lock" type="button" hidden>เข้าโหมดแก้ไข</button>
-  <nav class="tabs"><a href="#members" data-v="members">สมาชิก</a><a href="#league" data-v="league">จัดทีมกิลลีค</a><a href="#elite" data-v="elite">จัด Elite</a></nav>
+  <nav class="tabs"><a href="#members" data-v="members">สมาชิก</a><a href="#league" data-v="league">จัดทีมกิลลีค</a><a href="#elite" data-v="elite">จัด Elite</a><a href="#check" data-v="check">ตรวจสอบ</a></nav>
 </div></header>
 
 <main>
@@ -184,6 +187,16 @@ textarea.cp{width:100%;min-height:150px;font:14px/1.5 Sarabun,sans-serif;backgro
   </div>
 </section>
 </main>
+
+<section class="wrap" id="v-check" hidden>
+  <div class="head"><div class="grow"><h1>ตรวจสอบการออนไลน์</h1><p id="csum"></p></div>
+    <button class="btn" id="ccopy" type="button">คัดลอกรายชื่อ</button>
+  </div>
+  <div class="chips" id="cf" aria-label="เงื่อนไข"></div>
+  <div class="row"><span class="muted" id="ccnt"></span><span class="status" id="cst" role="status" aria-live="polite"></span></div>
+  <div id="ccpbox" hidden><textarea class="cp" id="ccptx" readonly aria-label="รายชื่อที่ไม่ได้ออนไลน์"></textarea></div>
+  <div class="grid" id="clist"></div>
+</section>
 
 <div class="ov" id="ov" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shT"></div></div>
 
@@ -261,7 +274,7 @@ const RAW=[
 ["IVEN","M","Assassin"]];
 const BASE=RAW.map((r,i)=>({id:"m"+(i+1),name:r[0],pos:r[1],cls:r[2]}));
 const BIDS=new Set(BASE.map(b=>b.id));
-let M=[],MB={},OV={};
+let M=[],MB={},OV={},IMP=0;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const $=id=>document.getElementById(id);
 const cleanName=s=>typeof s==="string"?s.replace(/\s+/g," ").trim().slice(0,40):"";
@@ -325,7 +338,8 @@ $("mlist").addEventListener("click",e=>{const b=e.target.closest("[data-m]");if(
 function teamOf(id){const p=where(id);if(!p)return"";const ps=LS.parties.filter(x=>x.lane===p.lane);return `${LN[p.lane].t} · Party ${ps.indexOf(p)+1}${ldr(p)===id?" (หัวหน้า)":""}`}
 function rebuild(){
  const vc=x=>typeof x==="string"&&CL[x]?x:null,vp=x=>typeof x==="string"&&PO[x]?x:null;
- const ex=o=>({rk:cleanName(o.rk),lv:Number(o.lv)||0,gs:Number(o.gs)||0});
+ const nn=v=>Number.isInteger(v)?v:null;
+ const ex=o=>({rk:cleanName(o.rk),lv:Number(o.lv)||0,gs:Number(o.gs)||0,lo:Number(o.lo)||0,ge:!!o.ge,act:nn(o.act),con:nn(o.con)});
  M=[];for(const b of BASE){const o=OV[b.id]||{};if(o.deleted)continue;
   M.push({id:b.id,name:cleanName(o.name)||b.name,cls:vc(o.cls)||b.cls,pos:vp(o.pos)||b.pos,...ex(o)})}
  for(const [id,o] of Object.entries(OV)){if(BIDS.has(id)||!o||!o.added)continue;const n=cleanName(o.name);if(!n)continue;
@@ -337,7 +351,7 @@ function rebuild(){
 function setMember(id,data){OV[id]=data;rebuild();renderAll();persist(id)}
 function openMember(id){const isNew=!id,m=isNew?{name:"",cls:"",pos:"M"}:MB[id];if(!m)return;const team=isNew?"":teamOf(id);
  if(!canWrite){if(isNew)return;openSheet(`<div style="display:flex;gap:12px;align-items:center">${bd(m.cls)}<div><h3 id="shT">${esc(m.name)}</h3><div class="muted">${esc(info(m))} · ${esc(rankT(m)||PO.M[0])}</div></div></div>
-  <p class="muted">${team?`ทีมกิลลีค: ${esc(team)}`:"ยังไม่ได้จัดทีมกิลลีค"}</p><div class="acts"><button class="btn" data-close>ปิด</button></div>`);return}
+  <p class="muted">${team?`ทีมกิลลีค: ${esc(team)}`:"ยังไม่ได้จัดทีมกิลลีค"}${m.lo?`<br>${esc(offT(m))}${m.act!==null?` · กิจกรรมสัปดาห์นี้ ${m.act}`:""}`:""}</p><div class="acts"><button class="btn" data-close>ปิด</button></div>`);return}
  let c=m.cls,p=m.pos,armed=false;
  openSheet(`<h3 id="shT">${isNew?"เพิ่มสมาชิกใหม่":"แก้ไขข้อมูลสมาชิก"}</h3><div class="muted">${isNew?"กรอกชื่อ เลือกอาชีพและตำแหน่ง":team?`ทีมกิลลีค: ${esc(team)}`:"ยังไม่ได้จัดทีมกิลลีค"}</div>
  <div class="lbl">ชื่อ</div><input class="tx-in" id="dn" maxlength="40" value="${esc(m.name)}" placeholder="ชื่อในเกม" aria-label="ชื่อ">
@@ -354,7 +368,7 @@ function openMember(id){const isNew=!id,m=isNew?{name:"",cls:"",pos:"M"}:MB[id];
    closeSheet();
    if(isNew){const nid="a"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);setMember(nid,{added:true,name:n,cls:c,pos:p});msg(`เพิ่ม ${n} แล้ว`);return}
    if(n===m.name&&c===m.cls&&p===m.pos)return;
-   const o={name:n,cls:c,pos:p};if(m.lv)o.lv=m.lv;if(m.gs)o.gs=m.gs;if(m.rk&&p===m.pos)o.rk=m.rk;if(!BIDS.has(id))o.added=true;
+   const o={...(OV[id]||{}),name:n,cls:c,pos:p};delete o.deleted;if(p!==m.pos)delete o.rk;if(!BIDS.has(id))o.added=true;
    setMember(id,o)};
   $("dsave").onclick=go;$("dn").onkeydown=e=>{if(e.key==="Enter")go()};
   if(!isNew)$("ddel").onclick=e=>{if(!armed){armed=true;e.currentTarget.textContent="กดอีกครั้งเพื่อยืนยันลบ";return}
@@ -386,12 +400,20 @@ async function readRows(file){
  if(t.includes("\ufffd"))try{t=new TextDecoder("windows-874").decode(buf)}catch(e){}
  return parseCSV(t)}
 const POBY=Object.fromEntries(Object.entries(PO).map(([k,v])=>[v[0].toLowerCase().replace(/\s+/g,""),k]));
+/* "[ออนไลน์]" / "ออฟไลน์ 6 นาที" / "ออฟไลน์ 2 ชม." / "ออฟไลน์ 2 วัน" / "ออฟไลน์เกิน 7 วัน" → last-seen time */
+function seenAt(t,now){t=t.trim();if(!t)return null;const n=parseInt((t.match(/\d+/)||[])[0],10);
+ if(/ออฟ|off/i.test(t)){if(!n)return null;
+  const ge=/เกิน|over|more|\+/i.test(t);
+  const ms=/วัน|day/i.test(t)?n*864e5:/ชม|ชั่วโมง|hour|hr/i.test(t)?n*36e5:/นาที|min/i.test(t)?n*6e4:/สัปดาห์|week/i.test(t)?n*6048e5:/เดือน|month/i.test(t)?n*2592e6:null;
+  if(ms===null)return null;return {lo:now-ms-(ge?864e5:0),ge}}
+ if(/ออนไลน์|online/i.test(t))return {lo:now,ge:false};return null}
 function rowsToRoster(rows){
  const hi=rows.findIndex(r=>r.some(x=>/ชื่อ|name/i.test(x))&&r.some(x=>/คลาส|อาชีพ|class|job/i.test(x)));
  if(hi<0)throw new Error("ไม่พบหัวคอลัมน์ ชื่อผู้เล่น และ คลาส ในไฟล์");
  const h=rows[hi].map(x=>String(x).trim().toLowerCase());
  const col=re=>h.findIndex(x=>re.test(x));
  const cN=col(/ชื่อ|name/),cC=col(/คลาส|อาชีพ|class|job/),cP=col(/ตำแหน่ง|position|rank/),cL=col(/^lv|level|เลเวล/),cG=col(/gear|เกียร์/);
+ const cS=col(/สถานะ|online|ออนไลน์/),cA=col(/กิจกรรม|activity/),cB=col(/สนับสนุนสัปดาห์|contribution.*week|week.*contribution/),now=Date.now();
  const out=[],seen=new Set(),bad=[];
  for(const r of rows.slice(hi+1)){const name=cleanName(String(r[cN]??""));if(!name||seen.has(name))continue;seen.add(name);
   const rawC=String(r[cC]??"").trim(),cls=clsOf(rawC);if(!cls)bad.push(`${name} (${rawC||"ไม่มีคลาส"})`);
@@ -399,6 +421,8 @@ function rowsToRoster(rows){
   const o={name,cls:cls||"Priest",pos};if(pos==="M"&&pt&&pt!==PO.M[0])o.rk=pt.slice(0,24);
   const lv=parseInt(String(r[cL]??"").replace(/[^\d]/g,""),10);if(lv>0&&lv<1000)o.lv=lv;
   const gs=parseInt(String(r[cG]??"").replace(/[^\d]/g,""),10);if(gs>0)o.gs=gs;
+  if(cS>=0){const st=seenAt(String(r[cS]??""),now);if(st){o.lo=st.lo;if(st.ge)o.ge=true}}
+  for(const [k,c] of [["act",cA],["con",cB]])if(c>=0){const v=String(r[c]??"").replace(/[^\d]/g,"");if(v!=="")o[k]=parseInt(v,10)}
   out.push(o)}
  if(!out.length)throw new Error("ไม่พบรายชื่อสมาชิกในไฟล์");
  if(out.length>300)throw new Error("รายชื่อเยอะเกินไป (สูงสุด 300 คน)");
@@ -406,7 +430,9 @@ function rowsToRoster(rows){
 function planImport(list){
  const byName=new Map(M.map(m=>[m.name,m.id])),used=new Set(),ov={};let nNew=0,nUpd=0;const added=[];
  for(const o of list){let id=byName.get(o.name);
-  if(id&&!used.has(id)){used.add(id);nUpd++;ov[id]=BIDS.has(id)?{...o}:{added:true,...o}}
+  if(id&&!used.has(id)){used.add(id);nUpd++;const pv=OV[id]||{},n={...o};
+   if(n.ge&&pv.lo&&pv.lo<n.lo)n.lo=pv.lo;else if(!n.lo&&pv.lo){n.lo=pv.lo;if(pv.ge)n.ge=true}
+   ov[id]=BIDS.has(id)?n:{added:true,...n}}
   else{do{id="a"+Date.now().toString(36)+Math.random().toString(36).slice(2,7)}while(ov[id]||MB[id]);ov[id]={added:true,...o};nNew++;added.push(o.name)}}
  const gone=M.filter(m=>!used.has(m.id)).map(m=>m.name);
  for(const b of BASE)if(!ov[b.id])ov[b.id]={deleted:true};
@@ -421,12 +447,13 @@ $("mfile").addEventListener("change",async e=>{const f=e.target.files[0];if(!f)r
  ${P.added.length?`<div class="lbl">สมาชิกใหม่</div>${nm(P.added)}`:""}
  ${P.gone.length?`<div class="lbl">จะถูกลบออกจากเว็บ (ไม่มีในไฟล์)</div>${nm(P.gone)}`:""}
  ${R.bad.length?`<div class="lbl" style="color:#d93a4a">ไม่รู้จักคลาส (ตั้งเป็น High Priest ไว้ก่อน)</div>${nm(R.bad)}`:""}
+ ${(()=>{const k=Object.values(P.ov).filter(o=>!o.deleted&&o.lo&&Date.now()-o.lo>=7*864e5).length;return k?`<p class="muted" style="margin-top:14px">ไม่ได้ออนไลน์ 7 วันขึ้นไป ${k} คน (ดูได้ที่แท็บ ตรวจสอบ)</p>`:""})()}
  <p class="muted" style="margin-top:14px">ข้อมูลสมาชิกทั้งหมดบนเว็บจะถูกแทนที่ด้วยไฟล์นี้ คนที่ชื่อตรงกันจะอยู่ในทีมกิลลีคเดิม</p>
  <p class="status" id="ierr" style="color:#d93a4a;margin:6px 0 0"></p>
  <div class="acts"><button class="btn ghost" data-close>ยกเลิก</button><button class="btn pri" id="iok" type="button">แทนที่ข้อมูลทั้งหมด</button></div>`,()=>{
   $("iok").onclick=async()=>{$("iok").disabled=true;
-   const prevOV=OV,prevLS=LS;OV=P.ov;rebuild();
-   if(BK){try{curVer=await BK.importRoster(P.ov,LS.parties)}catch(err){OV=prevOV;LS=prevLS;rebuild();$("ierr").textContent=errMsg(err);$("iok").disabled=false;return}}
+   const prevOV=OV,prevLS=LS,prevIMP=IMP;OV=P.ov;IMP=Date.now();rebuild();
+   if(BK){try{curVer=await BK.importRoster(P.ov,LS.parties)}catch(err){OV=prevOV;LS=prevLS;IMP=prevIMP;rebuild();$("ierr").textContent=errMsg(err);$("iok").disabled=false;return}}
    else if(db){OV=prevOV;LS=prevLS;rebuild();$("ierr").textContent="โหมดนี้ยังนำเข้าไม่ได้";return}
    else lsSave();
    closeSheet();renderAll();msg(`นำเข้าแล้ว ${R.list.length} คน`)}});});
@@ -665,24 +692,50 @@ $("ecopy").addEventListener("click",async()=>{const t=eliteText();$("ecptx").val
  try{await navigator.clipboard.writeText(t);elmsg("คัดลอกแล้ว นำไปวางในแชทได้เลย");$("ecpbox").hidden=true}
  catch(e){$("ecpbox").hidden=false;$("ecptx").select();elmsg("เลือกข้อความด้านล่างแล้วคัดลอกได้เลย")}});
 
+/* ---------- check: who hasn't been online (from the weekly export) ---------- */
+const CF=[["3","ไม่ออน 3 วัน+",m=>offD(m)>=3],["7","ไม่ออน 7 วัน+",m=>offD(m)>=7],["14","ไม่ออน 14 วัน+",m=>offD(m)>=14],
+ ["act","ไม่ทำกิจกรรมสัปดาห์นี้",m=>m.act===0],["both","ไม่ออน 7 วัน+ และไม่ทำกิจกรรม",m=>offD(m)>=7&&m.act===0]];
+let cfk="7";
+const offD=m=>m.lo&&IMP?Math.max(0,Math.floor((IMP-m.lo)/864e5)):-1;
+const offT=m=>{const d=offD(m);return d<0?"ไม่มีข้อมูล":d===0?"ออนวันนี้":`ไม่ออน ${d}${m.ge?"+":""} วัน`};
+const thDate=t=>new Date(t).toLocaleString("th-TH",{day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"});
+const teamsOf=id=>{const a=[];const e=eWhere(id);if(e)a.push("Elite "+eLabel(e));const l=where(id);if(l)a.push("กิลลีค "+LN[l.lane].s);return a};
+function checkList(){const f=CF.find(x=>x[0]===cfk)[2];return M.filter(f).sort((a,b)=>offD(b)-offD(a)||(a.act??0)-(b.act??0)||byTh(a.name,b.name))}
+function renderCheck(){
+ const has=M.some(m=>m.lo||m.act!==null);
+ $("csum").textContent=has&&IMP?`ข้อมูลจากไฟล์ที่นำเข้าล่าสุด ${thDate(IMP)} · นำเข้าไฟล์ใหม่ทุกสัปดาห์ที่แท็บ สมาชิก`:"";
+ $("cf").innerHTML=CF.map(([k,t,f])=>`<button class="chip" data-k="${k}" aria-pressed="${cfk===k}">${t} <em>${M.filter(f).length}</em></button>`).join("");
+ if(!has){$("ccnt").textContent="";$("clist").innerHTML=`<div class="empty">ยังไม่มีข้อมูลการออนไลน์<br>กด "นำเข้าไฟล์ Excel" ที่แท็บ สมาชิก ด้วยไฟล์ที่มีคอลัมน์ สถานะออนไลน์ และ กิจกรรมสัปดาห์นี้</div>`;return}
+ const L=checkList();$("ccnt").textContent=`${L.length} จาก ${M.length} คน`;
+ $("clist").innerHTML=L.length?L.map(m=>{const d=offD(m),tm=teamsOf(m.id);
+  return `<button class="mcard" data-m="${m.id}" type="button">${bd(m.cls)}<span class="tx"><b>${esc(m.name)}</b><small>${esc(CL[m.cls].t)}${m.act!==null?` · กิจกรรม ${m.act}`:""}${m.con!==null?` · สนับสนุน ${m.con}`:""}</small>${tm.length?`<small style="display:block;color:var(--pink)">${esc(tm.join(" · "))}</small>`:""}</span>
+  <span class="crow"><span class="off${d>=0&&d<7?" mid":""}">${esc(offT(m))}</span>${rankT(m)?`<span class="tag">${esc(rankT(m))}</span>`:""}</span></button>`}).join(""):`<div class="empty">ไม่มีใครเข้าเงื่อนไขนี้ 🎉</div>`;
+}
+$("cf").addEventListener("click",e=>{const b=e.target.closest("[data-k]");if(!b)return;cfk=b.dataset.k;renderCheck()});
+$("clist").addEventListener("click",e=>{const b=e.target.closest("[data-m]");if(b)openMember(b.dataset.m)});
+$("ccopy").addEventListener("click",async()=>{const L=checkList(),c=CF.find(x=>x[0]===cfk)[1];
+ const t=`${GN} · ${c} (${L.length} คน)${IMP?"\nข้อมูล ณ "+thDate(IMP):""}\n\n`+L.map(m=>{const tm=teamsOf(m.id);return `- ${m.name} (${CL[m.cls].t}) ${offT(m)}${m.act!==null?" · กิจกรรม "+m.act:""}${tm.length?" · "+tm.join(", "):""}`}).join("\n");
+ $("ccptx").value=t;try{await navigator.clipboard.writeText(t);$("cst").textContent="คัดลอกแล้ว";$("ccpbox").hidden=true}
+ catch(e){$("ccpbox").hidden=false;$("ccptx").select();$("cst").textContent="เลือกข้อความด้านล่างแล้วคัดลอกได้เลย"}});
+
 /* ---------- views ---------- */
-function renderAll(){renderMembers();if(!$("v-league").hidden)renderLeague();if(!$("v-elite").hidden)renderElite()}
-function route(){const v=location.hash==="#league"?"league":location.hash==="#elite"?"elite":"members";
- $("v-members").hidden=v!=="members";$("v-league").hidden=v!=="league";$("v-elite").hidden=v!=="elite";
+function renderAll(){renderMembers();if(!$("v-league").hidden)renderLeague();if(!$("v-elite").hidden)renderElite();if(!$("v-check").hidden)renderCheck()}
+function route(){const v=location.hash==="#league"?"league":location.hash==="#elite"?"elite":location.hash==="#check"?"check":"members";
+ $("v-members").hidden=v!=="members";$("v-league").hidden=v!=="league";$("v-elite").hidden=v!=="elite";$("v-check").hidden=v!=="check";
  for(const a of document.querySelectorAll(".tabs a"))a.dataset.v===v?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current");
- if(v==="league")renderLeague();else if(v==="elite")renderElite();else renderMembers();if(!$("ov").hidden)closeSheet();scrollTo(0,0)}
+ if(v==="league")renderLeague();else if(v==="elite")renderElite();else if(v==="check")renderCheck();else renderMembers();if(!$("ov").hidden)closeSheet();scrollTo(0,0)}
 addEventListener("hashchange",route);
 function setRO(){document.querySelectorAll(".editonly").forEach(x=>x.hidden=!canWrite);$("gn").style.cursor=canWrite?"pointer":"default";$("gn").title=canWrite?"แตะเพื่อเปลี่ยนชื่อกิลด์":""}
 
 /* ---------- local save (plain file) ---------- */
 const LK="ro-guild-v1";
-function lsSave(){try{localStorage.setItem(LK,JSON.stringify({v:2,gn:GN,ov:OV,league:LS,elite:ES}))}catch(e){}}
+function lsSave(){try{localStorage.setItem(LK,JSON.stringify({v:2,gn:GN,ov:OV,league:LS,elite:ES,imp:IMP}))}catch(e){}}
 rebuild();
 if(LOCAL){try{const d=JSON.parse(localStorage.getItem(LK)||"null");
  if(d){if(d.ov&&typeof d.ov==="object")OV=d.ov;
   else for(const b of BASE){const o={},v=d.cls&&d.cls[b.id],n=d.names&&d.names[b.id],ps=d.pos&&d.pos[b.id];
    if(v)o.cls=v;if(n)o.name=n;if(ps)o.pos=ps;if(Object.keys(o).length)OV[b.id]=o}
-  rebuild();LS=clean(d.league);ES=eClean(d.elite);const g=cleanName(d.gn);if(g)GN=g}}catch(e){}}
+  rebuild();LS=clean(d.league);ES=eClean(d.elite);IMP=Number(d.imp)||0;const g=cleanName(d.gn);if(g)GN=g}}catch(e){}}
 
 if(REMOTE)canWrite=false;
 showGN();setRO();route();
@@ -693,6 +746,7 @@ function applyState(st){if(!st||st.same)return;curVer=st.ver;
  const keep={};for(const id of Object.keys(busy))keep[id]=OV[id];
  OV=st.ov&&typeof st.ov==="object"?st.ov:{};for(const id in keep){if(keep[id])OV[id]=keep[id];else delete OV[id]}
  rebuild();if(!dirty&&!saving)LS=st.league?clean({parties:st.league}):defLeague();
+ IMP=Number(st.imp)||0;
  if(!eDirty&&!eSaving)ES=st.elite?eClean({parties:st.elite}):defElite();
  GN=cleanName(st.gn)||"กิลด์ของเรา";showGN();if($("ov").hidden)renderAll();}
 if(REMOTE){

@@ -10,7 +10,7 @@ const CLASSES = ['Knight','Crusader','Wizard','Sage','Hunter','Bard','Dancer','P
                  'Assassin','Rogue','Blacksmith','Alchemist','Rebel','Kanos'];
 const POSITIONS = ['L','C','V','S','E','M'];
 const LANES = ['T','M','B'];
-const K = { ov: 'guild:ov', league: 'guild:league', gn: 'guild:gn', ver: 'guild:ver', elite: 'guild:elite' };
+const K = { ov: 'guild:ov', league: 'guild:league', gn: 'guild:gn', ver: 'guild:ver', elite: 'guild:elite', imp: 'guild:imp' };
 
 const fail = (msg, status = 400) => Object.assign(new Error(msg), { status });
 const cleanName = s => typeof s === 'string' ? s.replace(/\s+/g, ' ').trim().slice(0, 40) : '';
@@ -26,6 +26,9 @@ function cleanMember(data) {
   const rk = cleanName(data.rk).slice(0, 24); if (rk) c.rk = rk;
   const lv = Number(data.lv); if (Number.isInteger(lv) && lv > 0 && lv < 1000) c.lv = lv;
   const gs = Number(data.gs); if (Number.isFinite(gs) && gs > 0 && gs < 1e8) c.gs = Math.round(gs);
+  const lo = Number(data.lo); if (Number.isFinite(lo) && lo > 1.5e12 && lo < 4e12) c.lo = Math.round(lo); // last seen online (ms)
+  if (c.lo && data.ge) c.ge = true; // "offline more than N days": lo is an upper bound
+  for (const k of ['act', 'con']) { const v = Number(data[k]); if (Number.isInteger(v) && v >= 0 && v < 1e7) c[k] = v; }
   return c;
 }
 function cleanLeague(parties) {
@@ -57,8 +60,8 @@ const H = {
   async getState(since) {
     const ver = Number(await redis.get(K.ver)) || 0;
     if (since !== undefined && since !== null && Number(since) === ver) return { ver, same: true };
-    const [ov, league, gn, elite] = await Promise.all([redis.hgetall(K.ov), redis.get(K.league), redis.get(K.gn), redis.get(K.elite)]);
-    return { ov: ov || {}, league: league || null, elite: elite || null, gn: gn ? String(gn) : '', ver };
+    const [ov, league, gn, elite, imp] = await Promise.all([redis.hgetall(K.ov), redis.get(K.league), redis.get(K.gn), redis.get(K.elite), redis.get(K.imp)]);
+    return { ov: ov || {}, league: league || null, elite: elite || null, imp: Number(imp) || 0, gn: gn ? String(gn) : '', ver };
   },
   async checkPin(pin, ip) { return checkPinRaw(pin, ip); },
   async setMember(pin, id, data, ip) {
@@ -90,6 +93,7 @@ const H = {
     tx.del(K.ov);
     if (Object.keys(out).length) tx.hset(K.ov, out);
     tx.set(K.league, cleanLeague(league));
+    tx.set(K.imp, Date.now());
     tx.incr(K.ver);
     const r = await tx.exec();
     return r[r.length - 1];
