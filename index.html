@@ -26,14 +26,35 @@ button{cursor:pointer}
 :focus-visible{outline:3px solid var(--pink);outline-offset:2px}
 .wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,14px)}
 /* app bar */
-.bar{position:sticky;top:0;z-index:30;background:var(--card);border-bottom:1px solid var(--line)}
-.bar .wrap{display:flex;align-items:center;gap:10px;min-height:60px;flex-wrap:wrap}
-.gn{font:600 19px Kanit,sans-serif;margin-right:auto;background:none;border:0;padding:6px 0;text-align:left;display:flex;gap:8px;align-items:center}
-.gn small{font:500 13px Sarabun,sans-serif;color:var(--mute)}
-.tabs{display:flex;background:var(--bg);border-radius:99px;padding:4px;gap:2px;overflow-x:auto;max-width:100%;scrollbar-width:none}
-.tabs a{font:600 15px Kanit,sans-serif;color:var(--mute);text-decoration:none;padding:0 18px;min-height:40px;display:flex;align-items:center;border-radius:99px;white-space:nowrap}
-.tabs a[aria-current=page]{background:var(--pink);color:#fff}
-main{padding:22px 0 60px}
+/* shell: sidebar on PC, top bar + bottom nav on phones */
+.app{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100vh}
+.side{position:sticky;top:0;height:100vh;box-sizing:border-box;background:var(--card);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:18px 12px;z-index:30}
+.logo{flex:none;width:38px;height:38px;border-radius:12px;background:var(--pink);color:#fff;display:grid;place-items:center;font:600 14px Kanit,sans-serif}
+.nav{display:flex;flex-direction:column;gap:4px;margin-top:16px}
+.nav a{display:flex;align-items:center;gap:12px;min-height:46px;padding:0 12px;border-radius:12px;color:var(--mute);text-decoration:none;font:600 15px Kanit,sans-serif;white-space:nowrap}
+.nav a:hover{background:var(--bg);color:var(--ink)}
+.nav a[aria-current=page]{background:var(--soft);color:var(--pink)}
+.nav .ls{display:none}
+.nb{margin-left:auto;background:#d93a4a;color:#fff;font:600 12px Sarabun,sans-serif;border-radius:99px;padding:0 7px;min-width:20px;text-align:center;line-height:20px}
+.sfoot{margin-top:auto;display:flex;flex-direction:column;gap:8px;padding-top:12px;border-top:1px solid var(--line)}
+.sfoot .btn{width:100%;justify-content:center;font-size:14px}
+#impAt{text-align:center;font-size:12px;color:var(--mute)}
+/* summary card + mobile segmented switch */
+.sumc{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:var(--card);border-radius:20px;padding:14px 16px;box-shadow:var(--sh);margin-bottom:14px}
+.sumn{display:flex;align-items:baseline;gap:6px}.sumn b{font:600 30px Kanit,sans-serif;line-height:1}.sumn span{color:var(--mute);font-size:15px}
+.sumc .meter{width:140px;margin:0}
+.hpb{font-size:13px;font-weight:600;border-radius:99px;padding:2px 10px;color:light-dark(#1f7a3c,#8fd19e);background:light-dark(#e6f6ea,#173523)}
+.hpb.warn{color:light-dark(#9a5b00,#f5c25b);background:light-dark(#fff3d6,#3a2e12)}.hpb.none{color:var(--mute);background:var(--bg)}
+.sacts{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.mseg{display:none;background:var(--line);border-radius:12px;padding:4px;margin-bottom:12px}
+.mseg button{flex:1;min-height:40px;border:0;border-radius:9px;background:none;font:600 14px Kanit,sans-serif;color:var(--mute)}
+.mseg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+button.ph{border:0;background:none;padding:0;text-align:left;width:100%;cursor:default;color:inherit;font:inherit}
+.chev{display:none;flex:none;color:var(--mute);transition:transform .15s}
+.gn{font:600 16px Kanit,sans-serif;background:none;border:0;padding:4px;text-align:left;display:flex;gap:10px;align-items:center;border-radius:12px}
+.gn .gt{display:flex;flex-direction:column;line-height:1.2;min-width:0}.gn #gnt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gn small{font:500 12px Sarabun,sans-serif;color:var(--mute)}
+main{padding:26px 0 60px;min-width:0}
 .head{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:14px}
 .head h1{font-size:clamp(26px,3.4vw,34px)}
 .head p{margin:0;color:var(--mute)}
@@ -55,6 +76,7 @@ main{padding:22px 0 60px}
 .btn.danger{color:#d93a4a}
 .muted{color:var(--mute);font-size:14px}
 .status{font-size:14px;color:var(--mute);min-height:20px}
+.row:has(> .status:only-child:empty){display:none}
 /* member cards */
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
 .mcard{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 12px;text-align:left;box-shadow:var(--sh);min-height:64px}
@@ -64,11 +86,12 @@ main{padding:22px 0 60px}
 .tx{flex:1;line-height:1.25}
 .tx b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tx small{color:var(--mute);font-size:13px}
+.party .tx small,.pool .tx small,.plk .tx small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tag{font-size:12px;font-weight:600;color:var(--pink);background:var(--soft);border-radius:99px;padding:1px 8px;white-space:nowrap}
 .empty{padding:40px 10px;text-align:center;color:var(--mute)}
 /* league */
 .lg{display:grid;grid-template-columns:260px minmax(0,1fr);gap:20px;align-items:start}
-.pool{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px;position:sticky;top:76px;max-height:calc(100vh - 92px);display:flex;flex-direction:column;gap:8px;box-shadow:var(--sh)}
+.pool{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px;position:sticky;top:20px;max-height:calc(100vh - 40px);display:flex;flex-direction:column;gap:8px;box-shadow:var(--sh)}
 .pool h3{font-size:16px;display:flex;justify-content:space-between}
 .pool .search{min-height:42px;font-size:15px}
 .plist{overflow:auto;display:flex;flex-direction:column;gap:6px;padding:2px;border-radius:12px;min-height:60px}
@@ -76,7 +99,7 @@ main{padding:22px 0 60px}
 .pc:hover{border-color:var(--line)}
 .drop{outline:2px dashed var(--pink);outline-offset:2px}
 .lanejump{display:flex;gap:8px;flex-wrap:wrap}
-.lane{margin-bottom:30px;scroll-margin-top:76px}
+.lane{margin-bottom:30px;scroll-margin-top:20px}
 .lane h2{font-size:22px;color:var(--lc);display:flex;align-items:baseline;gap:10px;margin-bottom:12px}
 .lane h2 small{font:500 14px Sarabun,sans-serif;color:var(--mute)}
 .parties{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:12px}
@@ -115,29 +138,62 @@ textarea.cp{width:100%;min-height:150px;font:14px/1.5 Sarabun,sans-serif;backgro
 .plk .pc{cursor:pointer;min-height:52px}
 .warn{font-size:12px;font-weight:600;color:light-dark(#9a5b00,#f5c25b);background:light-dark(#fff3d6,#3a2e12);border-radius:99px;padding:1px 8px;white-space:nowrap}
 .meter{height:8px;border-radius:99px;background:var(--line);overflow:hidden;width:min(260px,100%);margin-top:8px}.meter i{display:block;height:100%;background:var(--pink);border-radius:99px}
-#eparties{grid-template-columns:repeat(auto-fill,minmax(215px,1fr))}
+#eparties{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}
 .istat{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
 .istat div{background:var(--bg);border-radius:12px;padding:10px;text-align:center}
 .istat b{display:block;font:600 22px Kanit,sans-serif}.istat span{font-size:13px;color:var(--mute)}
 .inames{font-size:14px;color:var(--mute);background:var(--bg);border-radius:12px;padding:8px 10px;margin-top:6px;max-height:120px;overflow:auto}
-@media(max-width:860px){.lg{grid-template-columns:minmax(0,1fr)}.pool{display:none}}
+@media(max-width:860px){.lg{grid-template-columns:minmax(0,1fr)}.pool{display:none}
+ .app{display:block}
+ .side{height:auto;flex-direction:row;align-items:center;gap:8px;padding:8px 14px;border-right:0;border-bottom:1px solid var(--line)}
+ .side .gn{flex:1}
+ .sfoot{margin:0;flex-direction:row;border:0;padding:0;gap:6px}
+ .sfoot .btn{width:auto;min-height:40px;padding:0 11px}
+ .sfoot .lt,#impAt{display:none}
+ .nav{position:fixed;left:0;right:0;bottom:0;margin:0;flex-direction:row;gap:0;background:var(--card);border-top:1px solid var(--line);padding:4px 6px calc(6px + env(safe-area-inset-bottom));z-index:40}
+ .nav a{flex:1;flex-direction:column;justify-content:center;gap:2px;min-height:54px;padding:0;font-size:12px;position:relative;background:none!important}
+ .nav .lf{display:none}.nav .ls{display:inline}
+ .nav .nb{position:absolute;top:3px;left:calc(50% + 6px);margin:0}
+ body{padding-bottom:76px}
+ main{padding-top:16px}
+ .mseg{display:flex}
+ .pmode .pool{display:flex;position:static;max-height:none}.pmode .pool .plist{overflow:visible}
+ .pmode #lanes,.pmode #eparties,.pmode #ljump{display:none}
+ button.ph{cursor:pointer;min-height:30px}.chev{display:block}
+ .party.closed .slot,.party.closed .ph select{display:none}.party.closed .chev{transform:rotate(-90deg)}
+ .sacts{width:100%;margin:0}.sacts .btn{flex:1;justify-content:center}
+ .sumc .meter{flex:1;min-width:100px}
+ #eparties,.parties{grid-template-columns:minmax(0,1fr)}
+ .sacts .btn{padding:0 8px;white-space:nowrap;font-size:14px}
+ .head p{font-size:14px}
+}
 .off{font-size:12px;font-weight:600;border-radius:99px;padding:1px 8px;white-space:nowrap;color:light-dark(#b42335,#ff8a97);background:light-dark(#ffe9ec,#3b1820)}
 .off.mid{color:light-dark(#9a5b00,#f5c25b);background:light-dark(#fff3d6,#3a2e12)}
 .crow{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
-@media(max-width:600px){.head .grow{flex-basis:100%}.ov{align-items:flex-end;padding:0}.sheet{border-radius:22px 22px 0 0;max-height:92vh}.gn small{display:none}.bar .wrap{min-height:56px}.tabs a{padding:0 14px}}
+@media(max-width:600px){.head .grow{flex-basis:100%}.ov{align-items:flex-end;padding:0}.sheet{border-radius:22px 22px 0 0;max-height:92vh}.gn small{display:none}}
 </style>
 </head>
 <body>
-<header class="bar"><div class="wrap">
-  <button class="gn" id="gn" type="button"><span id="gnt">กิลด์ของเรา</span><small>RO The New World</small></button>
-  <button class="btn" id="lock" type="button" hidden>เข้าโหมดแก้ไข</button>
-  <nav class="tabs"><a href="#members" data-v="members">สมาชิก</a><a href="#league" data-v="league">จัดทีมกิลลีค</a><a href="#elite" data-v="elite">จัด Elite</a><a href="#check" data-v="check">ตรวจสอบ</a></nav>
-</div></header>
+<div class="app">
+<header class="side">
+  <button class="gn" id="gn" type="button"><span class="logo" id="glogo" aria-hidden="true">G</span><span class="gt"><span id="gnt">กิลด์ของเรา</span><small>RO The New World</small></span></button>
+  <nav class="nav" aria-label="เมนูหลัก">
+    <a href="#members" data-v="members"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5M16 4.5a3.5 3.5 0 010 7M18.5 14.8c1.6.8 2.7 2.6 3 5.2"/></svg><span>สมาชิก</span></a>
+    <a href="#elite" data-v="elite"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/></svg><span class="lf">จัด Elite</span><span class="ls">Elite</span></a>
+    <a href="#league" data-v="league"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="1.5"/><circle cx="15" cy="12" r="1.5"/><circle cx="10" cy="18" r="1.5"/></svg><span class="lf">จัดทีมกิลลีค</span><span class="ls">กิลลีค</span></a>
+    <a href="#check" data-v="check"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>ตรวจสอบ</span><span class="nb" id="cbadge" hidden></span></a>
+  </nav>
+  <div class="sfoot">
+    <button class="btn editonly" id="mimp" type="button" aria-label="นำเข้าไฟล์ Excel"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><span class="lt">นำเข้าไฟล์ Excel</span></button>
+    <span id="impAt"></span>
+    <button class="btn ghost" id="lock" type="button" hidden aria-label="เข้าโหมดแก้ไข"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg><span class="lt" id="lockT">เข้าโหมดแก้ไข</span></button>
+  </div>
+  <input type="file" id="mfile" accept=".csv,.xlsx,.xls,text/csv" hidden>
+</header>
 
 <main>
 <section class="wrap" id="v-members">
   <div class="head"><div class="grow"><h1>สมาชิกกิลด์</h1><p id="msum"></p></div>
-    <button class="btn editonly" id="mimp" type="button">นำเข้าไฟล์ Excel</button><input type="file" id="mfile" accept=".csv,.xlsx,.xls,text/csv" hidden>
     <button class="btn pri editonly" id="madd" type="button">+ เพิ่มสมาชิก</button>
     <select class="sel" id="sort" aria-label="เรียงตาม"><option value="pos">เรียงตามตำแหน่ง</option><option value="cls">เรียงตามอาชีพ</option><option value="gs">เรียงตาม Gear</option><option value="name">เรียงตามชื่อ</option></select>
   </div>
@@ -153,6 +209,7 @@ textarea.cp{width:100%;min-height:150px;font:14px/1.5 Sarabun,sans-serif;backgro
     <button class="btn" id="lcopy" type="button">คัดลอกเป็นข้อความ</button>
     <button class="btn ghost danger editonly" id="lclear" type="button">ล้างทั้งหมด</button>
   </div>
+  <div class="mseg" id="lseg"><button type="button" data-seg="p" aria-pressed="true">ปาร์ตี้</button><button type="button" data-seg="pool" aria-pressed="false">ยังไม่ได้จัด (<span id="lsegn">0</span>)</button></div>
   <div class="row"><div class="lanejump" id="ljump"></div><span class="status" id="lst" role="status" aria-live="polite"></span></div>
   <div id="cpbox" hidden><textarea class="cp" id="cptx" readonly aria-label="ข้อความทีมกิลลีค"></textarea></div>
   <div class="lg">
@@ -168,12 +225,19 @@ textarea.cp{width:100%;min-height:150px;font:14px/1.5 Sarabun,sans-serif;backgro
 </section>
 
 <section class="wrap" id="v-elite" hidden>
-  <div class="head"><div class="grow"><h1>จัด Elite</h1><p id="esum"></p><div class="meter" aria-hidden="true"><i id="emeter" style="width:0"></i></div></div>
-    <button class="btn pri editonly" id="eauto" type="button">จัดอัตโนมัติ</button>
-    <button class="btn" id="ecopy" type="button">คัดลอกเป็นข้อความ</button>
-    <button class="btn ghost danger editonly" id="eclear" type="button">ล้างทั้งหมด</button>
+  <div class="head"><div class="grow"><h1>จัด Elite</h1><p>10 ปาร์ตี้ ปาร์ตี้ละ 5 คน · ควรมี High Priest ทุกปาร์ตี้</p></div></div>
+  <div class="sumc">
+    <div class="sumn"><b id="ecount">0</b><span>/ 50 คน</span></div>
+    <div class="meter" aria-hidden="true"><i id="emeter" style="width:0"></i></div>
+    <span class="hpb" id="ehp"></span><span class="muted" id="esum"></span>
+    <div class="sacts">
+      <button class="btn pri editonly" id="eauto" type="button">จัดอัตโนมัติ</button>
+      <button class="btn" id="ecopy" type="button">คัดลอกส่งกลุ่ม</button>
+      <button class="btn ghost danger editonly" id="eclear" type="button">ล้าง</button>
+    </div>
   </div>
-  <div class="row"><span class="muted">สูงสุด 50 คน · 10 ปาร์ตี้ ปาร์ตี้ละ 5 คน · ควรมี High Priest ทุกปาร์ตี้</span><span class="status" id="est" role="status" aria-live="polite"></span></div>
+  <div class="mseg" id="eseg"><button type="button" data-seg="p" aria-pressed="true">ปาร์ตี้ (10)</button><button type="button" data-seg="pool" aria-pressed="false">ยังไม่ได้จัด (<span id="esegn">0</span>)</button></div>
+  <div class="row"><span class="status" id="est" role="status" aria-live="polite"></span></div>
   <div id="ecpbox" hidden><textarea class="cp" id="ecptx" readonly aria-label="ข้อความทีม Elite"></textarea></div>
   <div class="lg">
     <aside class="pool">
@@ -186,7 +250,6 @@ textarea.cp{width:100%;min-height:150px;font:14px/1.5 Sarabun,sans-serif;backgro
     <div class="parties" id="eparties"></div>
   </div>
 </section>
-</main>
 
 <section class="wrap" id="v-check" hidden>
   <div class="head"><div class="grow"><h1>ตรวจสอบการออนไลน์</h1><p id="csum"></p></div>
@@ -197,6 +260,8 @@ textarea.cp{width:100%;min-height:150px;font:14px/1.5 Sarabun,sans-serif;backgro
   <div id="ccpbox" hidden><textarea class="cp" id="ccptx" readonly aria-label="รายชื่อที่ไม่ได้ออนไลน์"></textarea></div>
   <div class="grid" id="clist"></div>
 </section>
+</main>
+</div>
 
 <div class="ov" id="ov" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shT"></div></div>
 
@@ -303,7 +368,7 @@ $("ov").addEventListener("click",e=>{if(e.target===$("ov")||e.target.closest("[d
 addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("ov").hidden)closeSheet()});
 
 /* ---------- guild name ---------- */
-function showGN(){$("gnt").textContent=GN;document.title=GN+" · RO The New World"}
+function showGN(){$("gnt").textContent=GN;$("glogo").textContent=[...GN.replace(/[^\p{L}\p{N}]/gu,"")].slice(0,2).join("").toUpperCase()||"G";document.title=GN+" · RO The New World"}
 $("gn").addEventListener("click",()=>{if(!canWrite)return;
  openSheet(`<h3 id="shT">ชื่อกิลด์</h3><input class="tx-in" id="gi" maxlength="40" value="${esc(GN)}" aria-label="ชื่อกิลด์">
  <div class="acts"><button class="btn ghost" data-close>ยกเลิก</button><button class="btn pri" id="gsave">บันทึก</button></div>`,s=>{
@@ -504,7 +569,7 @@ function renderLeague(){
   return `<button class="chip" data-jump="${l}"><i style="background:${L.c}"></i>${L.s} <em>${n}</em></button>`}).join("");
  const q=$("pq").value.trim().toLowerCase(),fc=$("pcl").value;
  const P=M.filter(m=>!used.has(m.id)&&(!q||m.name.toLowerCase().includes(q))&&(!fc||m.cls===fc)).sort((a,b)=>byTh(CL[a.cls].t,CL[b.cls].t)||byTh(a.name,b.name));
- $("pcnt").textContent=`${M.length-used.size} คน`;
+ $("pcnt").textContent=`${M.length-used.size} คน`;$("lsegn").textContent=M.length-used.size;
  $("plist").innerHTML=P.length?P.map(m=>`<div class="pc" draggable="${canWrite}" data-m="${m.id}">${bd(m.cls,1)}<span class="tx"><b>${esc(m.name)}</b><small>${esc(info(m))}</small></span></div>`).join(""):`<p class="muted" style="padding:8px;margin:0">ไม่มีรายชื่อ</p>`;
  $("lanes").innerHTML=Object.entries(LN).map(([l,L])=>{const ps=LS.parties.filter(p=>p.lane===l);
   return `<section class="lane" id="lane-${l}" style="--lc:${L.c}"><h2>${L.t}<small>${ps.length} ปาร์ตี้ · ${ps.reduce((a,p)=>a+p.members.length,0)} คน</small></h2><div class="parties">${
@@ -592,7 +657,7 @@ $("lclear").addEventListener("click",()=>{if(!canWrite)return;
 /* ---------- elite (event lineup, max 50) ---------- */
 const EMAX=10;
 const defElite=()=>({parties:Array.from({length:EMAX},(_,i)=>({id:"e"+(i+1),members:[]}))});
-let ES=defElite(),eDirty=false,eSaveT=null,eSaving=false,eDrag=null;
+let ES=defElite(),eDirty=false,eSaveT=null,eSaving=false,eDrag=null;const eOpen=new Set(["e1"]);
 function eClean(d){const b=defElite();if(!d||!Array.isArray(d.parties))return b;const seen=new Set();
  b.parties.forEach((p,i)=>{const s=d.parties[i];p.members=(s&&Array.isArray(s.members)?s.members:[]).filter(x=>typeof x==="string"&&MB[x]&&!seen.has(x)).slice(0,5);p.members.forEach(x=>seen.add(x))});return b}
 const eWhere=id=>ES.parties.find(p=>p.members.includes(id));
@@ -617,14 +682,16 @@ function renderElite(){
  $("v-elite").classList.toggle("ro",!canWrite);
  const used=new Set(ES.parties.flatMap(p=>p.members)),n=used.size;
  const noHP=ES.parties.filter(p=>p.members.length&&!p.members.some(isHP)).length;
- $("esum").textContent=`จัดแล้ว ${n}/50 คน`+(n?` · Gear เฉลี่ย ${gsK(Math.round(gsSum([...used])/n))}`:"")+(noHP?` · ${noHP} ปาร์ตี้ยังไม่มี High Priest`:"");
+ $("ecount").textContent=n;$("esegn").textContent=M.length-n;
+ $("ehp").textContent=noHP?`${noHP} ปาร์ตี้ยังไม่มี HP`:n?"มี HP ครบทุกปาร์ตี้":"ยังไม่ได้จัด";$("ehp").className="hpb"+(noHP?" warn":n?"":" none");
+ $("esum").textContent=n?`Gear เฉลี่ย ${gsK(Math.round(gsSum([...used])/n))}`:"";
  $("emeter").style.width=(n/50*100)+"%";
  const q=$("eq").value.trim().toLowerCase(),fc=$("ecl").value;
  const P=M.filter(m=>!used.has(m.id)&&(!q||m.name.toLowerCase().includes(q))&&(!fc||m.cls===fc)).sort(byGs);
  $("epcnt").textContent=`${M.length-n} คน`;
  $("eplist").innerHTML=P.length?P.map(m=>`<div class="pc" draggable="${canWrite}" data-m="${m.id}">${pcRow(m)}</div>`).join(""):`<p class="muted" style="padding:8px;margin:0">ไม่มีรายชื่อ</p>`;
  $("eparties").innerHTML=ES.parties.map((p,i)=>{const hp=p.members.some(isHP),g=gsSum(p.members);
-  return `<div class="party" data-p="${p.id}" style="--lc:${p.members.length&&!hp?"#e3a11f":"var(--pink)"}"><div class="ph"><b>Party ${i+1}</b>${p.members.length&&!hp?'<span class="warn">ไม่มี HP</span>':""}<span class="n">${p.members.length}/5${g?" · "+gsK(g):""}</span></div>
+  return `<div class="party${eOpen.has(p.id)?"":" closed"}" data-p="${p.id}" style="--lc:${p.members.length&&!hp?"#e3a11f":"var(--pink)"}"><button class="ph" type="button" data-etog="${p.id}" aria-expanded="${eOpen.has(p.id)}"><b>Party ${i+1}</b>${p.members.length&&!hp?'<span class="warn">ไม่มี HP</span>':""}<span class="n">${p.members.length}/5${g?" · "+gsK(g):""}</span><svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
   <div class="dots">${p.members.map(id=>`<i style="background:${CL[MB[id].cls].c}" title="${esc(CL[MB[id].cls].t)}"></i>`).join("")}</div>
   ${hpFirst(p.members).map(id=>`<button class="slot" type="button" draggable="${canWrite}" data-m="${id}">${pcRow(MB[id])}</button>`).join("")}
   ${Array.from({length:5-p.members.length},(_,k)=>canWrite?`<button class="slot add" type="button" data-eadd="${p.id}" aria-label="เพิ่มสมาชิก Party ${i+1} ช่องที่ ${p.members.length+k+1}">+ เพิ่ม</button>`:`<div class="slot add" aria-hidden="true">ว่าง</div>`).join("")}</div>`}).join("");
@@ -660,9 +727,21 @@ function eSlot(id){const m=MB[id],p=eWhere(id);if(!m||!p)return;
    $("eswap").innerHTML=`<div class="lbl">ปาร์ตี้นี้เต็ม เลือกคนที่จะสลับด้วย</div><div class="plk">${t.members.map(x=>`<button class="pc" type="button" data-sw="${x}">${pcRow(MB[x])}</button>`).join("")}</div>`;
    $("eswap").onclick=ev=>{const b=ev.target.closest("[data-sw]");if(!b)return;eSwap(id,b.dataset.sw);closeSheet();eChange();elmsg(`สลับ ${m.name} กับ ${MB[b.dataset.sw].name} แล้ว`)};};});}
 $("v-elite").addEventListener("click",e=>{const t=e.target;let b;
+ if(b=t.closest("[data-etog]")){const id=b.dataset.etog;eOpen.has(id)?eOpen.delete(id):eOpen.add(id);renderElite();return}
  if(b=t.closest("[data-eadd]")){if(canWrite)ePicker(b.dataset.eadd);return}
  if(b=t.closest(".slot[data-m]")){eSlot(b.dataset.m);return}
- if(b=t.closest(".pc[data-m]")){openMember(b.dataset.m)}});
+ if(b=t.closest(".pc[data-m]")){if(canWrite)eToParty(b.dataset.m);else openMember(b.dataset.m)}});
+/* tap a name in the pool → choose a party (handy on phones, no dragging needed) */
+function eToParty(id){const m=MB[id];if(!m)return;
+ openSheet(`<div style="display:flex;gap:12px;align-items:center">${bd(m.cls)}<div><h3 id="shT">${esc(m.name)}</h3><div class="muted">${esc(info(m))}</div></div></div>
+ <div class="lbl">ใส่ในปาร์ตี้</div><div class="plk" id="etp">${ES.parties.map(p=>{const full=p.members.length>=5,hp=p.members.some(isHP);
+  return `<button class="pc" type="button" data-to="${p.id}"${full?" disabled":""} style="${full?"opacity:.5;cursor:default":""}"><span class="tx"><b>${esc(eLabel(p))}</b><small>${p.members.length}/5${full?" · เต็ม":""}${!full&&!hp?(m.cls==="Priest"?" · แนะนำ ยังไม่มี HP":" · ยังไม่มี HP"):""}</small></span></button>`}).join("")}</div>
+ <div class="acts"><button class="btn" type="button" data-a="info" style="margin-right:auto">ดูข้อมูล</button><button class="btn ghost" data-close>ยกเลิก</button></div>`,s=>{
+  $("etp").onclick=e=>{const b=e.target.closest("[data-to]");if(!b||b.disabled)return;if(eAdd(id,b.dataset.to)){eOpen.add(b.dataset.to);closeSheet();eChange();elmsg(`ใส่ ${m.name} ใน ${eLabel(ePT(b.dataset.to))} แล้ว`)}};
+  s.querySelector("[data-a=info]").onclick=()=>{closeSheet();openMember(id)};});}
+/* segmented switch (phones): parties ↔ unassigned list */
+for(const [sid,vid] of [["eseg","v-elite"],["lseg","v-league"]])$(sid).addEventListener("click",e=>{const b=e.target.closest("[data-seg]");if(!b)return;
+ $(vid).classList.toggle("pmode",b.dataset.seg==="pool");$(sid).querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b))});
 const eclr=()=>document.querySelectorAll("#v-elite .drop").forEach(x=>x.classList.remove("drop"));
 $("v-elite").addEventListener("dragstart",e=>{const c=e.target.closest("[data-m][draggable=true]");if(!c){e.preventDefault();return}eDrag=c.dataset.m;e.dataTransfer.setData("text/plain",eDrag);e.dataTransfer.effectAllowed="move"});
 $("v-elite").addEventListener("dragover",e=>{if(!eDrag)return;const z=e.target.closest(".party,.plist");if(z){e.preventDefault();if(!z.classList.contains("drop")){eclr();z.classList.add("drop")}}});
@@ -719,10 +798,13 @@ $("ccopy").addEventListener("click",async()=>{const L=checkList(),c=CF.find(x=>x
  catch(e){$("ccpbox").hidden=false;$("ccptx").select();$("cst").textContent="เลือกข้อความด้านล่างแล้วคัดลอกได้เลย"}});
 
 /* ---------- views ---------- */
-function renderAll(){renderMembers();if(!$("v-league").hidden)renderLeague();if(!$("v-elite").hidden)renderElite();if(!$("v-check").hidden)renderCheck()}
+function navInfo(){const k=M.filter(m=>offD(m)>=7).length;$("cbadge").textContent=k;$("cbadge").hidden=!k;$("impAt").textContent=IMP?"นำเข้าล่าสุด "+thDate(IMP):""}
+function setLock(t){$("lockT").textContent=t;$("lock").setAttribute("aria-label",t)}
+function renderAll(){navInfo();renderMembers();if(!$("v-league").hidden)renderLeague();if(!$("v-elite").hidden)renderElite();if(!$("v-check").hidden)renderCheck()}
 function route(){const v=location.hash==="#league"?"league":location.hash==="#elite"?"elite":location.hash==="#check"?"check":"members";
  $("v-members").hidden=v!=="members";$("v-league").hidden=v!=="league";$("v-elite").hidden=v!=="elite";$("v-check").hidden=v!=="check";
- for(const a of document.querySelectorAll(".tabs a"))a.dataset.v===v?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current");
+ navInfo();
+ for(const a of document.querySelectorAll(".nav a"))a.dataset.v===v?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current");
  if(v==="league")renderLeague();else if(v==="elite")renderElite();else if(v==="check")renderCheck();else renderMembers();if(!$("ov").hidden)closeSheet();scrollTo(0,0)}
 addEventListener("hashchange",route);
 function setRO(){document.querySelectorAll(".editonly").forEach(x=>x.hidden=!canWrite);$("gn").style.cursor=canWrite?"pointer":"default";$("gn").title=canWrite?"แตะเพื่อเปลี่ยนชื่อกิลด์":""}
@@ -741,7 +823,7 @@ if(REMOTE)canWrite=false;
 showGN();setRO();route();
 
 /* ---------- remote backend (Vercel API or Google Apps Script) ---------- */
-function lockOut(){PIN="";canWrite=false;try{localStorage.removeItem("ro-guild-pin")}catch(e){}setRO();renderAll();$("lock").textContent="เข้าโหมดแก้ไข"}
+function lockOut(){PIN="";canWrite=false;try{localStorage.removeItem("ro-guild-pin")}catch(e){}setRO();renderAll();setLock("เข้าโหมดแก้ไข")}
 function applyState(st){if(!st||st.same)return;curVer=st.ver;
  const keep={};for(const id of Object.keys(busy))keep[id]=OV[id];
  OV=st.ov&&typeof st.ov==="object"?st.ov:{};for(const id in keep){if(keep[id])OV[id]=keep[id];else delete OV[id]}
@@ -755,13 +837,13 @@ if(REMOTE){
   openSheet(`<h3 id="shT">เข้าโหมดแก้ไข</h3><p class="muted">ใส่รหัสแก้ไขที่หัวกิลด์ตั้งไว้</p><input class="tx-in" id="pin" type="password" autocomplete="off" aria-label="รหัสแก้ไข">
   <p class="status" id="perr" style="color:#d93a4a;margin:10px 0 0"></p><div class="acts"><button class="btn ghost" data-close>ยกเลิก</button><button class="btn pri" id="pok">เข้าสู่ระบบ</button></div>`,()=>{
    const go=async()=>{const v=$("pin").value.trim();if(!v)return;$("pok").disabled=true;
-    try{if(await rpc("checkPin",v)){PIN=v;canWrite=true;try{localStorage.setItem("ro-guild-pin",v)}catch(e){}closeSheet();setRO();renderAll();$("lock").textContent="ออกจากโหมดแก้ไข";msg("เข้าโหมดแก้ไขแล้ว")}
+    try{if(await rpc("checkPin",v)){PIN=v;canWrite=true;try{localStorage.setItem("ro-guild-pin",v)}catch(e){}closeSheet();setRO();renderAll();setLock("ออกจากโหมดแก้ไข");msg("เข้าโหมดแก้ไขแล้ว")}
      else{$("perr").textContent="รหัสไม่ถูกต้อง";$("pok").disabled=false}}catch(e){$("perr").textContent=String(e&&e.message||"").includes("many")?"ใส่รหัสผิดหลายครั้ง รอ 10 นาทีแล้วลองใหม่":"เชื่อมต่อไม่ได้ ลองใหม่อีกครั้ง";$("pok").disabled=false}};
    $("pok").onclick=go;$("pin").onkeydown=e=>{if(e.key==="Enter")go()};});});
  rpc("checkPin","").then(open=>{if(open){PIN="";canWrite=true;$("lock").hidden=true;setRO();renderAll()}}).catch(()=>{});
  msg("กำลังโหลดข้อมูล…");
  rpc("getState",-1).then(st=>{applyState(st);msg("")}).catch(()=>msg("โหลดข้อมูลไม่ได้ ลองรีเฟรชหน้า"));
- try{const p=localStorage.getItem("ro-guild-pin");if(p)rpc("checkPin",p).then(ok=>{if(ok){PIN=p;canWrite=true;setRO();renderAll();$("lock").textContent="ออกจากโหมดแก้ไข"}})}catch(e){}
+ try{const p=localStorage.getItem("ro-guild-pin");if(p)rpc("checkPin",p).then(ok=>{if(ok){PIN=p;canWrite=true;setRO();renderAll();setLock("ออกจากโหมดแก้ไข")}})}catch(e){}
  setInterval(()=>{if(document.hidden||dirty||saving||eDirty||eSaving||Object.keys(busy).length||!$("ov").hidden)return;rpc("getState",curVer).then(applyState).catch(()=>{})},15000);
 }
 
